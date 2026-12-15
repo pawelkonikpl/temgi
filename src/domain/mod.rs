@@ -7,6 +7,7 @@ mod details;
 mod error;
 mod model;
 mod ports;
+mod presence;
 mod sprint;
 mod validate;
 mod validate_board;
@@ -24,7 +25,13 @@ pub use model::{
     Channel, Message, NewMessage, NewTask, PinOutcome, Task, TaskContext, TaskFilter, TaskKey,
     TaskPatch, Thread,
 };
-pub use ports::{BoardRepo, CallRooms, ChatRepo, PeerOutbox, TaskRepo};
+pub use ports::{
+    BoardRepo, CallRooms, ChatRepo, PeerOutbox, PresenceOutbox, PresenceRegistry, TaskRepo,
+};
+pub use presence::{
+    ClientPresenceMsg, MAX_PRESENCE_BYTES, PresenceChange, PresenceStatus, PresenceUpdate,
+    PresenceUser, ServerPresenceMsg, validate_presence_name, validate_presence_update,
+};
 pub use sprint::{NewSprint, Sprint, SprintDraft, SprintPatch, SprintRepo, SprintState};
 pub use validate::{
     validate_channel_name, validate_new_message, validate_new_task, validate_patch,

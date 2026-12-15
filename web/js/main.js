@@ -1,6 +1,7 @@
 // Entry point: wires views to their DOM roots and maps the URL hash to the center view.
 import { loadNav, selectBoard, selectChannel, selectTask } from './actions.js';
 import { initCalls, openCall } from './call/actions.js';
+import { initPresence } from './presence/actions.js';
 import { get, subscribe } from './store.js';
 import { toast } from './toast.js';
 import { renderBoard } from './views/board.js';
@@ -8,6 +9,7 @@ import { renderCall } from './views/call.js';
 import { registerCallHooks } from './views/call-hooks.js';
 import { renderChannel } from './views/channel.js';
 import { renderNav } from './views/nav.js';
+import { registerPresenceDots } from './views/presence-dot.js';
 import { registerSprintRow } from './views/sprint-select.js';
 import { renderTaskView } from './views/task-view.js';
 import { renderTopbar } from './views/topbar.js';
@@ -27,6 +29,7 @@ async function start() {
   renderNav(document.getElementById('nav'));
   renderBoard(main);
   registerCallHooks();
+  registerPresenceDots();
   registerSprintRow();
   renderChannel(main);
   renderCall(main);
@@ -35,6 +38,7 @@ async function start() {
 
   await loadNav();
   initCalls();
+  initPresence();
   window.addEventListener('hashchange', () => route().catch(report));
   await route();
 }

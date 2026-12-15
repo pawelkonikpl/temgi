@@ -6,6 +6,8 @@ mod calls;
 mod chat;
 mod details;
 mod error;
+mod presence;
+mod presence_ws;
 mod sprints;
 mod tasks;
 
@@ -52,6 +54,8 @@ pub fn router(services: Services) -> Router {
         .route("/channels/{name}/call/ws", get(call_ws::upgrade))
         .route("/calls", get(calls::active))
         .route("/call-config", get(calls::config))
+        .route("/presence", get(presence::list))
+        .route("/presence/ws", get(presence_ws::upgrade))
         .route(
             "/channels/{name}/messages",
             get(chat::list_messages).post(chat::post_message),

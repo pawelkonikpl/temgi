@@ -1,4 +1,5 @@
 // Minimal observable store. Views subscribe to the keys they render.
+import { loadMyStatus } from './presence/my-status.js';
 
 const state = {
   user: localStorage.getItem('temgi.user') ?? '',
@@ -22,6 +23,8 @@ const state = {
   taskMissing: false,
   call: null,         // huddle of the open channel: { status, channel, ... } (see call/session.js)
   activeCalls: [],    // [{ channel, participants }] of every active huddle
+  presence: [],       // [{ name, status, text, since }] of everyone online (see GET /presence)
+  myStatus: loadMyStatus(), // { status: 'online'|'focus'|'away', text } chosen in the status menu
 };
 
 const listeners = [];
