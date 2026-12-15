@@ -7,9 +7,11 @@ mod details;
 mod error;
 mod model;
 mod ports;
+mod sprint;
 mod validate;
 mod validate_board;
 mod validate_details;
+mod validate_sprint;
 
 pub use board::{Board, BoardPatch, Column, ColumnSpec, NewBoard};
 pub use call::{
@@ -23,6 +25,7 @@ pub use model::{
     TaskPatch, Thread,
 };
 pub use ports::{BoardRepo, CallRooms, ChatRepo, PeerOutbox, TaskRepo};
+pub use sprint::{NewSprint, Sprint, SprintDraft, SprintPatch, SprintRepo, SprintState};
 pub use validate::{
     validate_channel_name, validate_new_message, validate_new_task, validate_patch,
 };
@@ -32,3 +35,4 @@ pub use validate_board::{
 pub use validate_details::{
     MAX_CRITERIA, validate_criterion_patch, validate_criterion_text, validate_new_comment,
 };
+pub use validate_sprint::{apply_sprint_patch, parse_sprint_id, validate_new_sprint};

@@ -6,13 +6,14 @@ use axum::{
 use serde::Deserialize;
 
 use super::error::ApiResult;
-use crate::domain::{NewTask, Task, TaskContext, TaskFilter, TaskPatch};
+use crate::domain::{NewTask, Task, TaskContext, TaskFilter, TaskPatch, parse_sprint_id};
 use crate::service::Services;
 
 #[derive(Deserialize)]
 pub struct ListQuery {
     board: Option<String>,
     status: Option<String>,
+    sprint: Option<String>,
 }
 
 pub async fn create(
@@ -29,6 +30,7 @@ pub async fn list(
     let filter = TaskFilter {
         board: q.board,
         status: q.status,
+        sprint: q.sprint.as_deref().map(parse_sprint_id).transpose()?,
     };
     Ok(Json(s.tasks.list(filter).await?))
 }

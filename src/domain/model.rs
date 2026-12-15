@@ -43,6 +43,8 @@ pub struct Task {
     /// Display name of that column.
     pub status_name: String,
     pub assignee: Option<String>,
+    /// Id of the sprint (of the same board) the task is in, if any.
+    pub sprint: Option<Uuid>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }
@@ -59,6 +61,8 @@ pub struct NewTask {
     pub assignee: Option<String>,
     /// Column key; the board's first column when omitted.
     pub status: Option<String>,
+    /// Sprint id (string so a malformed id gives 400); blank or omitted means none.
+    pub sprint: Option<String>,
 }
 
 /// Filter for listing tasks; a status is only meaningful within a board.
@@ -66,6 +70,8 @@ pub struct NewTask {
 pub struct TaskFilter {
     pub board: Option<String>,
     pub status: Option<String>,
+    /// Only tasks of this sprint; requires `board`.
+    pub sprint: Option<Uuid>,
 }
 
 /// Partial update; `None` leaves the field unchanged.
@@ -75,6 +81,8 @@ pub struct TaskPatch {
     pub description: Option<String>,
     pub status: Option<String>,
     pub assignee: Option<String>,
+    /// Sprint id; `""` takes the task out of its sprint.
+    pub sprint: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -115,6 +123,8 @@ pub struct Thread {
 #[derive(Debug, Clone, Serialize)]
 pub struct TaskContext {
     pub task: Task,
+    /// The sprint the task is in, if any.
+    pub sprint: Option<super::Sprint>,
     pub threads: Vec<Thread>,
     pub criteria: Vec<super::Criterion>,
     pub comments: Vec<super::Comment>,

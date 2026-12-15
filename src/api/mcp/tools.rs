@@ -6,7 +6,7 @@ use serde::Deserialize;
 use uuid::Uuid;
 
 use crate::domain::{NewMessage, PinOutcome, TaskFilter};
-use crate::service::{Services, render_boards, render_context};
+use crate::service::{Services, render_boards, render_context, render_sprints};
 
 #[derive(Clone)]
 pub struct TemgiMcp {
@@ -25,6 +25,14 @@ pub struct ListTasksArgs {
     pub board: Option<String>,
     /// Optional column key of that board; requires `board`.
     pub status: Option<String>,
+    /// Optional sprint id of that board (see list_sprints); requires `board`.
+    pub sprint: Option<String>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct BoardArgs {
+    /// Board slug; list_boards shows the boards.
+    pub board: String,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -73,14 +81,36 @@ impl TemgiMcp {
         Ok(render_boards(&boards))
     }
 
+    #[tool(
+        description = "List the sprints of a board with id, state, dates and progress (tasks in the board's last column count as completed)."
+    )]
+    async fn list_sprints(
+        &self,
+        Parameters(args): Parameters<BoardArgs>,
+    ) -> Result<String, String> {
+        let sprints = self
+            .services
+            .sprints
+            .list(&args.board)
+            .await
+            .map_err(|e| e.to_string())?;
+        Ok(render_sprints(&sprints))
+    }
+
     #[tool(description = "List Temgi tasks with key, board, status and assignee.")]
     async fn list_tasks(
         &self,
         Parameters(args): Parameters<ListTasksArgs>,
     ) -> Result<String, String> {
+        let sprint = args
+            .sprint
+            .as_deref()
+            .map(|s| parse_id("sprint", s))
+            .transpose()?;
         let filter = TaskFilter {
             board: args.board,
             status: args.status,
+            sprint,
         };
         let tasks = self
             .services
