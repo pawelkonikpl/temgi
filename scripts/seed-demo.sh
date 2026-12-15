@@ -1,7 +1,8 @@
 #!/bin/bash
 # Fills a fresh database with demo data: channel #general linked to the default board,
 # three tickets, a conversation mentioning them and one thread pinned to a ticket.
-# Uses only the public REST API. Safe to re-run: does nothing when #general already exists.
+# Uses only the public REST API, signed in through Keycloak as the demo users Ala, Bartek and
+# Celina (scripts/dev-token.sh), so each message has its real author. Safe to re-run: does nothing when #general already exists.
 # Plan and acceptance criteria: .github/task/demo-seed.md
 set -euo pipefail
 
@@ -9,11 +10,18 @@ B=${TEMGI_URL:-http://localhost:3000}
 
 die() { echo "seed-demo: $*" >&2; exit 1; }
 
+DEV_TOKEN="$(dirname "$0")/dev-token.sh"
+declare -A TOKENS
+for user in ala bartek celina; do
+  TOKENS[$user]=$("$DEV_TOKEN" "$user") || die "cannot sign in as $user (is Keycloak up? docker compose up -d keycloak)"
+done
+AS=ala  # the user whose token api() sends
+
 # api METHOD PATH [JSON] -> prints the response body; fails on any non-2xx status.
 api() {
   local out code
   out=$(mktemp)
-  code=$(curl -s -o "$out" -w '%{http_code}' -X "$1" -H 'content-type: application/json' ${3:+-d "$3"} "$B$2") \
+  code=$(curl -s -o "$out" -w '%{http_code}' -X "$1" -H "authorization: Bearer ${TOKENS[$AS]}" -H 'content-type: application/json' ${3:+-d "$3"} "$B$2") \
     || { rm -f "$out"; die "cannot reach $B$2"; }
   [[ $code == 2* ]] || { cat "$out" >&2; rm -f "$out"; die "$1 $2 -> HTTP $code"; }
   cat "$out"; rm -f "$out"
@@ -23,8 +31,9 @@ task() { api POST /tasks "$(jq -nc --arg t "$1" --arg d "$2" --arg a "$3" --arg 
   '{board:"default", title:$t, description:$d, status:$s} + (if $a == "" then {} else {assignee:$a} end)')" | jq -r .key; }
 
 # say AUTHOR BODY [PARENT_ID] -> prints the new message id.
-say() { api POST /channels/general/messages "$(jq -nc --arg a "$1" --arg b "$2" --arg p "${3:-}" \
-  '{author:$a, body:$b} + (if $p == "" then {} else {parent_id:$p} end)')" | jq -r .id; }
+# The author is whoever signs the request: AUTHOR picks the demo user's token.
+say() { AS=${1,,}; api POST /channels/general/messages "$(jq -nc --arg b "$2" --arg p "${3:-}" \
+  '{body:$b} + (if $p == "" then {} else {parent_id:$p} end)')" | jq -r .id; AS=ala; }
 
 check_preconditions() {
   curl -sf "$B/health" >/dev/null || die "Temgi is not answering at $B (start it with: docker compose up --build)"

@@ -31,6 +31,7 @@ impl From<CriterionRow> for Criterion {
 struct CommentRow {
     id: Uuid,
     author: String,
+    author_id: Option<String>,
     body: String,
     created_at: DateTime<Utc>,
 }
@@ -40,6 +41,7 @@ impl From<CommentRow> for Comment {
         Comment {
             id: r.id,
             author: r.author,
+            author_id: r.author_id,
             body: r.body,
             created_at: r.created_at,
         }
@@ -123,7 +125,7 @@ impl TaskDetailsRepo for PgTaskDetailsRepo {
 
     async fn comments(&self, task_id: Uuid) -> DomainResult<Vec<Comment>> {
         let rows: Vec<CommentRow> = sqlx::query_as(
-            "SELECT id, author, body, created_at FROM task_comments WHERE task_id = $1 ORDER BY seq",
+            "SELECT id, author, author_id, body, created_at FROM task_comments WHERE task_id = $1 ORDER BY seq",
         )
         .bind(task_id)
         .fetch_all(&self.pool)
@@ -134,12 +136,13 @@ impl TaskDetailsRepo for PgTaskDetailsRepo {
 
     async fn add_comment(&self, task_id: Uuid, comment: &NewComment) -> DomainResult<Comment> {
         let row: CommentRow = sqlx::query_as(
-            "INSERT INTO task_comments (id, task_id, author, body) VALUES ($1, $2, $3, $4) \
-             RETURNING id, author, body, created_at",
+            "INSERT INTO task_comments (id, task_id, author, author_id, body) VALUES ($1, $2, $3, $4, $5) \
+             RETURNING id, author, author_id, body, created_at",
         )
         .bind(Uuid::new_v4())
         .bind(task_id)
         .bind(&comment.author)
+        .bind(&comment.author_id)
         .bind(&comment.body)
         .fetch_one(&self.pool)
         .await

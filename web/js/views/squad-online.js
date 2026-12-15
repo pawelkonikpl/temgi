@@ -3,12 +3,12 @@ import { h } from '../dom.js';
 import { presenceAvatar, STATUS_LABELS } from './presence-dot.js';
 
 export function squadOnline(s) {
-  const me = s.user.trim();
+  const me = s.me?.id;
   return h('section', { class: 'nav-section squad', 'aria-label': 'Squad online' },
     h('div', { class: 'nav-head' }, h('h2', {}, 'Squad online')),
     s.presence.length === 0
       ? h('p', { class: 'nav-empty' }, me ? 'Connecting…' : 'Nobody online yet')
-      : h('ul', { class: 'squad-list' }, s.presence.map((u) => member(u, u.name === me))));
+      : h('ul', { class: 'squad-list' }, s.presence.map((u) => member(u, u.id === me))));
 }
 
 function member(user, isMe) {

@@ -98,14 +98,19 @@ pub struct Message {
     pub channel_id: Uuid,
     pub parent_id: Option<Uuid>,
     pub author: String,
+    /// Keycloak `sub` of the author; `None` for messages written before login existed.
+    pub author_id: Option<String>,
     pub body: String,
     pub created_at: DateTime<Utc>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct NewMessage {
-    #[serde(default)]
+    /// Set by the service from the signed-in user; never read from the request body.
+    #[serde(skip_deserializing)]
     pub author: String,
+    #[serde(skip_deserializing)]
+    pub author_id: Option<String>,
     #[serde(default)]
     pub body: String,
     pub parent_id: Option<Uuid>,

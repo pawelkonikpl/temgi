@@ -1,5 +1,9 @@
 //! Use cases shared by the REST and MCP layers.
 
+mod auth;
+mod auth_crypto;
+#[cfg(test)]
+mod auth_tests;
 mod boards;
 mod calls;
 mod chat;
@@ -12,6 +16,8 @@ mod tasks;
 
 use std::sync::Arc;
 
+pub use auth::{AuthService, CallbackParams, LoginResult, SessionPolicy};
+pub use auth_crypto::sanitize_return_to;
 pub use boards::BoardService;
 pub use calls::CallService;
 pub use chat::ChatService;

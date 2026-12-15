@@ -40,9 +40,8 @@ pub struct ActiveCall {
 #[derive(Debug, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum ClientMsg {
-    Join {
-        name: String,
-    },
+    /// Any `name` sent by older clients is ignored: the server knows who is joining.
+    Join {},
     /// `data` is an SDP description or ICE candidate; opaque to the server.
     Signal {
         to: Uuid,

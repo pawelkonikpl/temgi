@@ -1,0 +1,135 @@
+{
+  "realm": "temgi",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "pl",
+    "en"
+  ],
+  "defaultLocale": "pl",
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 28800,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "clients": [
+    {
+      "clientId": "temgi-web",
+      "name": "Temgi web",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "temgi-web-secret-change-me",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:3000/auth/callback"
+      ],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:3000/",
+        "use.refresh.tokens": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "temgi-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "temgi",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "temgi-cli",
+      "name": "Temgi scripts and MCP clients (dev only)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [],
+      "webOrigins": [],
+      "attributes": {
+        "oauth2.device.authorization.grant.enabled": "true",
+        "access.token.lifespan": "28800",
+        "use.refresh.tokens": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "temgi-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "temgi",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "ala",
+      "enabled": true,
+      "email": "ala@temgi.example",
+      "emailVerified": true,
+      "firstName": "Ala",
+      "lastName": "Nowak",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "ala",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "bartek",
+      "enabled": true,
+      "email": "bartek@temgi.example",
+      "emailVerified": true,
+      "firstName": "Bartek",
+      "lastName": "Wiśniewski",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "bartek",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "celina",
+      "enabled": true,
+      "email": "celina@temgi.example",
+      "emailVerified": true,
+      "firstName": "Celina",
+      "lastName": "Kowalska",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "celina",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

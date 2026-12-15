@@ -24,7 +24,7 @@ export class CallSession {
   async start(name) {
     await this.media.start();
     try {
-      this.room = await joinRoom(this.channel, name, {
+      this.room = await joinRoom(this.channel, {
         onMessage: (msg) => this.handle(msg),
         onClose: () => { this.stop(); this.onLost(); },
       });

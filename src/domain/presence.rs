@@ -1,5 +1,5 @@
 //! Presence: who has Temgi open right now and the status they chose.
-//! Identity is the display name typed in the top bar; there are no accounts yet.
+//! Identity is the signed-in user: keyed by their Keycloak id, shown by their name.
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -44,6 +44,8 @@ pub struct PresenceUpdate {
 /// One online user as others see them.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct PresenceUser {
+    /// Keycloak `sub`: the key; two users may share a display name.
+    pub id: String,
     pub name: String,
     /// Effective status: `huddle` when any connection is in a huddle.
     pub status: PresenceStatus,
@@ -57,8 +59,8 @@ pub struct PresenceUser {
 #[derive(Debug, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum ClientPresenceMsg {
+    /// Any `name` sent by older clients is ignored: the server knows who is connecting.
     Hello {
-        name: String,
         status: String,
         #[serde(default)]
         text: String,
@@ -81,7 +83,7 @@ pub enum ClientPresenceMsg {
 pub enum ServerPresenceMsg {
     Snapshot { users: Vec<PresenceUser> },
     Presence { user: PresenceUser },
-    Offline { name: String },
+    Offline { id: String, name: String },
     Pong,
     Error { code: &'static str, message: String },
 }
@@ -111,7 +113,10 @@ pub enum PresenceChange {
     /// Effective status or text changed (or the user just came online).
     Changed(PresenceUser),
     /// The user's last connection closed.
-    Offline(String),
+    Offline {
+        id: String,
+        name: String,
+    },
     Unchanged,
 }
 
@@ -120,7 +125,7 @@ impl PresenceChange {
     pub fn into_msg(self) -> Option<ServerPresenceMsg> {
         match self {
             Self::Changed(user) => Some(ServerPresenceMsg::Presence { user }),
-            Self::Offline(name) => Some(ServerPresenceMsg::Offline { name }),
+            Self::Offline { id, name } => Some(ServerPresenceMsg::Offline { id, name }),
             Self::Unchanged => None,
         }
     }

@@ -3,7 +3,7 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::domain::{
-    DomainResult, PresenceOutbox, PresenceRegistry, PresenceUser, ServerPresenceMsg,
+    CurrentUser, DomainResult, PresenceOutbox, PresenceRegistry, PresenceUser, ServerPresenceMsg,
     validate_presence_name, validate_presence_update,
 };
 
@@ -23,16 +23,16 @@ impl PresenceService {
     /// Returns its id and every online user, including the caller.
     pub fn connect(
         &self,
-        name: &str,
+        user: &CurrentUser,
         status: &str,
         text: &str,
         in_huddle: bool,
         outbox: Arc<dyn PresenceOutbox>,
     ) -> DomainResult<(Uuid, Vec<PresenceUser>)> {
-        let name = validate_presence_name(name)?;
+        validate_presence_name(&user.name)?;
         let update = validate_presence_update(status, text, in_huddle)?;
         let conn = Uuid::new_v4();
-        let change = self.registry.connect(conn, &name, update, outbox);
+        let change = self.registry.connect(conn, user, update, outbox);
         self.announce(conn, change.into_msg());
         Ok((conn, self.registry.list()))
     }

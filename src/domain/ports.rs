@@ -4,9 +4,9 @@ use async_trait::async_trait;
 use uuid::Uuid;
 
 use super::{
-    ActiveCall, Board, Channel, ColumnSpec, DomainResult, MediaState, Message, NewBoard,
-    NewMessage, NewTask, Participant, PinOutcome, PresenceChange, PresenceUpdate, PresenceUser,
-    ServerMsg, ServerPresenceMsg, Task, TaskFilter, TaskKey, Thread,
+    ActiveCall, Board, Channel, ColumnSpec, CurrentUser, DomainResult, MediaState, Message,
+    NewBoard, NewMessage, NewTask, Participant, PinOutcome, PresenceChange, PresenceUpdate,
+    PresenceUser, ServerMsg, ServerPresenceMsg, Task, TaskFilter, TaskKey, Thread,
 };
 
 /// Storage contract for tasks. Inputs are already validated by the service layer.
@@ -98,12 +98,12 @@ pub trait PresenceOutbox: Send + Sync {
 /// Registry of open presence connections, grouped by user name.
 /// All methods are atomic with respect to each other.
 pub trait PresenceRegistry: Send + Sync {
-    /// Registers connection `conn` of user `name` (already validated).
+    /// Registers connection `conn` of `user` (signed in; keyed by `user.id`).
     /// Returns `Changed` when the user came online or their effective status or text changed.
     fn connect(
         &self,
         conn: Uuid,
-        name: &str,
+        user: &CurrentUser,
         update: PresenceUpdate,
         outbox: Arc<dyn PresenceOutbox>,
     ) -> PresenceChange;

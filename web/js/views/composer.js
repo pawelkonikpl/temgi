@@ -8,7 +8,7 @@ export function composer(s) {
   const canPost = !!s.user;
   const input = h('textarea', {
     id: 'channel-composer', rows: 2, disabled: !canPost,
-    placeholder: canPost ? `Message #${s.channel}` : 'Type your name at the top to post',
+    placeholder: canPost ? `Message #${s.channel}` : 'Sign in to post',
     onkeydown: (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } },
   });
   const form = h('form', { class: 'composer', onsubmit: send },

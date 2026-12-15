@@ -42,28 +42,31 @@ You need Docker (and `jq` for the demo seed).
 
 ```bash
 git clone https://github.com/pawelkonikpl/temgi && cd temgi
-docker compose up --build        # Postgres 16 + app on http://localhost:3000
+docker compose up --build        # Postgres 16, Keycloak on :8080 and the app on http://localhost:3000
 ./scripts/seed-demo.sh           # optional: #general with a conversation and three tickets
-open http://localhost:3000/      # type your name in the top bar and start posting
+open http://localhost:3000/      # sign in as ala/ala (or bartek/bartek, celina/celina)
 ```
 
 Connect an LLM through MCP:
 
 ```bash
-claude mcp add --transport http temgi http://localhost:3000/mcp
+claude mcp add --transport http temgi http://localhost:3000/mcp \
+  --header "Authorization: Bearer $(./scripts/dev-token.sh ala)"   # dev token, valid 8 h
 # then ask: "What is the full context of TEM-1?"
 ```
 
 ### Developing without the app container
 
 ```bash
-docker compose up -d db          # only Postgres
+docker compose up -d db keycloak # Postgres and Keycloak
 cp .env.example .env
 cargo run                        # migrations run on start; edit web/ and just reload the browser
 ```
 
 Smoke checks against a fresh database live in `scripts/` (`smoke-rest.sh`, then `smoke-mcp.sh`
-`smoke-details.sh` and `smoke-sprints.sh`; `node scripts/smoke-presence.mjs` checks the presence socket).
+`smoke-details.sh` and `smoke-sprints.sh`; `smoke-auth.sh` checks login, CSRF and tokens;
+`node scripts/smoke-presence.mjs` checks the presence socket). They sign in through the dev Keycloak
+with `scripts/dev-token.sh`, so Keycloak must be running.
 
 ## Architecture
 
@@ -121,7 +124,8 @@ Contributions of any size are welcome: code, design, docs, bug reports or ideas.
 
 ### Roadmap
 
-- **Users and authentication**: today the name typed in the top bar is the author
+- **Roles and permissions**: everyone signed in can do everything today; Keycloak realm roles are ready to use
+- **Assignees as users**: `assignee` is still free text, not a user id
 - **Huddle transcripts** attached to the ticket context, so the MCP server can read decisions made in calls
 - **TURN server** and an SFU for huddles larger than 6
 - **Notifications and search** across tickets and chat
@@ -143,10 +147,18 @@ Environment variables (see `.env.example`):
 | `WEB_DIR` | `web` | directory with the static UI |
 | `ICE_SERVERS` | `stun:stun.l.google.com:19302` | comma-separated STUN/TURN URLs handed to browsers |
 | `RUST_LOG` | | tracing filter, e.g. `info` |
+| `APP_ORIGIN` | required | origin of the web UI, e.g. `http://localhost:3000`; the login callback is `<origin>/auth/callback` |
+| `OIDC_ISSUER` | required | public issuer URL, must equal the tokens' `iss`, e.g. `http://localhost:8080/realms/temgi` |
+| `OIDC_INTERNAL_URL` | the issuer | where the server itself reaches the provider, e.g. `http://keycloak:8080/realms/temgi` in compose |
+| `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` | required | the confidential client (`temgi-web` in the dev realm) |
+| `OIDC_AUDIENCE` | `temgi` | audience every Bearer access token must carry |
+| `COOKIE_SECURE` | `true` | `false` only for plain `http://localhost` |
 
 ### MCP
 
-Streamable HTTP endpoint: `http://localhost:3000/mcp`
+Streamable HTTP endpoint: `http://localhost:3000/mcp`. It needs `Authorization: Bearer <access token>`
+from Keycloak with audience `temgi` (`scripts/dev-token.sh` in development); without one it answers 401
+pointing at `/.well-known/oauth-protected-resource`. `post_message` posts as the token's user.
 
 Tools: `list_boards`, `list_sprints(board)`, `list_tasks(board?, status?, sprint?)`, `get_task_context`, `post_message`, `pin_thread`.
 If clients reach the server by a host name other than localhost, add it to `MCP_ALLOWED_HOSTS`.
@@ -166,16 +178,16 @@ If clients reach the server by a host name other than localhost, add it to `MCP_
 | GET / PATCH | `/tasks/{key}` | `{title?, description?, status?, assignee?, sprint?}` (`sprint: ""` removes) |
 | GET / POST | `/tasks/{key}/criteria` | `{text}` – acceptance criteria, max 50 per task |
 | PATCH / DELETE | `/tasks/{key}/criteria/{id}` | `{text?, done?}` |
-| GET / POST | `/tasks/{key}/comments` | `{author, body}` |
+| GET / POST | `/tasks/{key}/comments` | `{body}` (the author is the signed-in user) |
 | POST | `/tasks/{key}/pins` | `{message_id}` |
 | GET | `/tasks/{key}/context` | |
 | POST / GET | `/channels` | `{name}` |
-| POST / GET | `/channels/{name}/messages` | `{author, body, parent_id?}` |
+| POST / GET | `/channels/{name}/messages` | `{body, parent_id?}` (the author is the signed-in user) |
 | GET | `/channels/{name}/call` | participants of the channel's huddle |
 | GET | `/calls` | `[{channel, participants}]` of every active huddle |
 | GET | `/call-config` | ICE servers for browsers |
 | GET (WebSocket) | `/channels/{name}/call/ws` | huddle signaling, see below |
-| GET | `/presence` | `[{name, status, text, since}]` of everyone online |
+| GET | `/presence` | `[{id, name, status, text, since}]` of everyone online |
 | GET (WebSocket) | `/presence/ws` | presence, see below |
 
 #### Board columns
@@ -203,7 +215,7 @@ drag-and-drop between its columns, "Configure columns" edits them), a channel
 progress and Start / Close sprint; the left rail lists the sprints of every board, grouped by board), a ticket
 (`#/tasks/{key}`: description, acceptance criteria, pinned threads as linked work, comments, and a
 Details card with status and sprint selects) or a huddle (`#/channels/{name}/call`).
-There is no login: the name typed in the top bar is used as message author.
+Everything needs a signed-in user: see [Login](#login).
 
 ### Huddles (video calls)
 
@@ -212,7 +224,7 @@ the channel view. Media goes peer-to-peer over WebRTC between every pair of part
 most 6 per huddle); the server only relays signaling over the WebSocket and keeps rooms in memory,
 so a restart ends every call.
 
-Socket protocol (JSON, `type` field): the client sends `join {name}` first, then `signal {to, data}`
+Socket protocol (JSON, `type` field): the client sends `join` first (the server knows who joins from the session), then `signal {to, data}`
 and `state {mic, cam, sharing}`; the server sends `welcome {peer_id, peers}`, `peer_joined`,
 `peer_left`, `signal {from, data}`, `state` and `error {code}` (`room_full`, `not_found`,
 `validation`, `bad_request`, `too_large`; messages are limited to 64 KB).
@@ -222,20 +234,45 @@ and `state {mic, cam, sharing}`; the server sends `welcome {peer_id, peers}`, `p
 
 ### Presence
 
-Who has Temgi open right now. Like everything else it is keyed by the name typed in the top bar (no
-accounts yet), so several tabs with one name are one user. State lives in memory; after a restart
+Who has Temgi open right now, keyed by the signed-in user's id, so several tabs of one user are one
+user. State lives in memory; after a restart
 clients reconnect by themselves (backing off from 2 s to 30 s).
 
 Statuses: `online`, `focus` and `away` are chosen by the user (kept in `localStorage`); `huddle` is
 shown while any of the user's tabs is in a call. A tab idle for 10 minutes sends `away` until the next
 input. When tabs disagree, the one that changed its status last wins.
 
-Socket protocol (`/presence/ws`, JSON, `type` field): the client sends `hello {name, status, text?,
+Socket protocol (`/presence/ws`, JSON, `type` field): the client sends `hello {status, text?,
 in_huddle?}` first, then `status {status, text?, in_huddle?}` and `ping` every 25 s; the server sends
 `snapshot {users}` after hello, `presence {user}` when someone comes online or changes status (a
-`status` change is echoed to its sender too), `offline {name}` when a user's last tab closes,
+`status` change is echoed to its sender too), `offline {id, name}` when a user's last tab closes,
 `pong` and `error {code}` (`bad_request`, `validation`, `too_large`; messages are limited to 4 KB,
 `text` to 80 characters). A socket silent for 60 s is closed.
+
+### Login
+
+Temgi signs users in through Keycloak (any OpenID Connect provider works), ported from the BFF in
+the software factory: the Temgi server is the confidential OIDC client (Authorization Code + PKCE,
+`state`, `nonce`, issuer check), tokens never reach the browser, and the browser holds only an
+`HttpOnly`, `SameSite=Strict` session cookie. Sessions live in memory (a restart signs everyone
+out) and end after 30 minutes without activity or 8 hours after sign-in.
+
+| Method | Path | |
+|---|---|---|
+| GET | `/auth/login?return_to=/path` | redirects to Keycloak; `return_to` must be a path on this origin |
+| GET | `/auth/callback` | Keycloak returns here; sets the session cookie |
+| GET | `/auth/me` | `{id, name, username}` of the signed-in user, or 401 |
+| POST | `/auth/logout` | ends the session; answers `{logout_url}` (Keycloak's logout page) |
+| GET | `/.well-known/oauth-protected-resource` | RFC 9728 metadata for MCP clients |
+
+Every other route but `/health` and the static UI needs the session cookie or
+`Authorization: Bearer <access token>`. With the cookie, state-changing requests must send
+`X-CSRF: 1` and WebSocket upgrades must come from `APP_ORIGIN`; otherwise 403. Authors of messages
+and comments, huddle participants and presence come from the signed-in user, never from the request.
+
+The dev realm (`keycloak/realm-temgi.json`) has the users `ala`, `bartek` and `celina` (password =
+user name), the client `temgi-web` for the UI and `temgi-cli`, a public client that allows the
+password grant for scripts and MCP. Both are for development only.
 
 ## License
 

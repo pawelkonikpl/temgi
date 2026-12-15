@@ -7,7 +7,7 @@
  * After joining, every other server message goes to `onMessage(msg)`, and `onClose()` runs once
  * when the socket closes for any reason other than `close()`.
  */
-export function joinRoom(channel, name, { onMessage, onClose }) {
+export function joinRoom(channel, { onMessage, onClose }) {
   const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
   const ws = new WebSocket(`${scheme}://${location.host}/channels/${encodeURIComponent(channel)}/call/ws`);
   let joined = false;
@@ -16,7 +16,7 @@ export function joinRoom(channel, name, { onMessage, onClose }) {
   const close = () => { closedByUs = true; ws.close(); };
 
   return new Promise((resolve, reject) => {
-    ws.onopen = () => send({ type: 'join', name });
+    ws.onopen = () => send({ type: 'join' }); // the server knows who we are from the session
     ws.onmessage = (e) => {
       const msg = JSON.parse(e.data);
       if (joined) return onMessage(msg);

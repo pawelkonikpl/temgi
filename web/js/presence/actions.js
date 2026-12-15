@@ -1,4 +1,4 @@
-// Presence use cases: stay connected under the top-bar name, publish my status,
+// Presence use cases: stay connected as the signed-in user, publish my status,
 // switch to Away when idle and to In huddle while in a call; keep `presence` in the store fresh.
 import { get, set, subscribe } from '../store.js';
 import { watchIdle } from './idle.js';
@@ -55,7 +55,7 @@ function reconnect() {
   set({ presence: [] });
   const name = get().user.trim();
   if (!name) return;
-  socket = openPresence({ name, ...currentUpdate() }, { onMessage, onClose: scheduleRetry });
+  socket = openPresence(currentUpdate(), { onMessage, onClose: scheduleRetry });
 }
 
 function scheduleRetry() {
@@ -71,9 +71,9 @@ function onMessage(msg) {
     retryMs = RETRY_MIN_MS;
     set({ presence: sorted(msg.users) });
   } else if (msg.type === 'presence') {
-    set({ presence: sorted([...users.filter((u) => u.name !== msg.user.name), msg.user]) });
+    set({ presence: sorted([...users.filter((u) => u.id !== msg.user.id), msg.user]) });
   } else if (msg.type === 'offline') {
-    set({ presence: users.filter((u) => u.name !== msg.name) });
+    set({ presence: users.filter((u) => u.id !== msg.id) });
   } else if (msg.type === 'error') {
     console.warn('presence:', msg.code, msg.message);
   }

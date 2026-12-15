@@ -3,9 +3,9 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::domain::{
-    Comment, Criterion, CriterionPatch, DomainError, DomainResult, MAX_CRITERIA, NewComment,
-    TaskDetailsRepo, TaskKey, TaskRepo, validate_criterion_patch, validate_criterion_text,
-    validate_new_comment,
+    Comment, Criterion, CriterionPatch, CurrentUser, DomainError, DomainResult, MAX_CRITERIA,
+    NewComment, TaskDetailsRepo, TaskKey, TaskRepo, validate_criterion_patch,
+    validate_criterion_text, validate_new_comment,
 };
 
 /// Acceptance criteria and comments of a task, addressed by task key.
@@ -60,7 +60,15 @@ impl TaskDetailsService {
         self.details.comments(self.task_id(key).await?).await
     }
 
-    pub async fn add_comment(&self, key: &str, mut comment: NewComment) -> DomainResult<Comment> {
+    /// Comments as `author`; whatever author the caller put in `comment` is replaced.
+    pub async fn add_comment(
+        &self,
+        key: &str,
+        author: &CurrentUser,
+        mut comment: NewComment,
+    ) -> DomainResult<Comment> {
+        comment.author = author.name.clone();
+        comment.author_id = Some(author.id.clone());
         validate_new_comment(&comment)?;
         comment.author = comment.author.trim().to_string();
         comment.body = comment.body.trim().to_string();

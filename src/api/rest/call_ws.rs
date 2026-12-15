@@ -6,6 +6,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use axum::{
+    Extension,
     extract::{
         Path, State,
         ws::{Message, WebSocket, WebSocketUpgrade},
@@ -14,7 +15,7 @@ use axum::{
 };
 use tokio::sync::mpsc;
 
-use crate::domain::{ClientMsg, MAX_SIGNAL_BYTES, Participant, PeerOutbox, ServerMsg};
+use crate::domain::{ClientMsg, CurrentUser, MAX_SIGNAL_BYTES, Participant, PeerOutbox, ServerMsg};
 use crate::service::{CallService, Services};
 
 /// Frames above this are dropped by the transport; smaller oversize ones get `too_large`.
@@ -30,18 +31,20 @@ impl PeerOutbox for ChannelOutbox {
     }
 }
 
+/// The participant's name comes from the signed-in user, never from the `join` message.
 pub async fn upgrade(
     State(s): State<Services>,
+    Extension(user): Extension<CurrentUser>,
     Path(channel): Path<String>,
     ws: WebSocketUpgrade,
 ) -> Response {
     ws.max_message_size(MAX_FRAME_BYTES)
-        .on_upgrade(move |socket| run(socket, s.calls, channel))
+        .on_upgrade(move |socket| run(socket, s.calls, channel, user))
 }
 
-async fn run(mut socket: WebSocket, calls: CallService, channel: String) {
+async fn run(mut socket: WebSocket, calls: CallService, channel: String, user: CurrentUser) {
     let (tx, mut rx) = mpsc::unbounded_channel();
-    let Some(me) = handshake(&mut socket, &calls, &channel, tx).await else {
+    let Some(me) = handshake(&mut socket, &calls, &channel, &user, tx).await else {
         let _ = socket.send(Message::Close(None)).await;
         return;
     };
@@ -73,12 +76,13 @@ async fn handshake(
     socket: &mut WebSocket,
     calls: &CallService,
     channel: &str,
+    user: &CurrentUser,
     tx: mpsc::UnboundedSender<ServerMsg>,
 ) -> Option<Participant> {
     let first = tokio::time::timeout(JOIN_TIMEOUT, socket.recv()).await;
-    let name = match first {
+    match first {
         Ok(Some(Ok(Message::Text(text)))) => match serde_json::from_str(text.as_str()) {
-            Ok(ClientMsg::Join { name }) => name,
+            Ok(ClientMsg::Join {}) => {}
             _ => {
                 return reject(
                     socket,
@@ -90,7 +94,7 @@ async fn handshake(
         _ => return None,
     };
     match calls
-        .join(channel, &name, Arc::new(ChannelOutbox(tx)))
+        .join(channel, &user.name, Arc::new(ChannelOutbox(tx)))
         .await
     {
         Ok((me, peers)) => {

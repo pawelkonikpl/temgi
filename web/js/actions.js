@@ -140,18 +140,12 @@ export async function deleteCriterion(id) {
 }
 
 export async function addComment(body) {
-  const { taskKey, user } = get();
-  await api.addComment(taskKey, { author: user, body });
+  await api.addComment(get().taskKey, { body });
   await reloadTaskContext();
 }
 
 export async function postMessage(body) {
-  const { channel, user } = get();
-  await api.postMessage(channel, { author: user, body });
+  const { channel } = get();
+  await api.postMessage(channel, { body });
   set({ messages: await api.listMessages(channel) });
-}
-
-export function setUser(name) {
-  localStorage.setItem('temgi.user', name);
-  set({ user: name });
 }

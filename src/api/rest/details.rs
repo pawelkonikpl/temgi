@@ -1,12 +1,12 @@
 use axum::{
-    Json,
+    Extension, Json,
     extract::{Path, State},
     http::StatusCode,
 };
 use uuid::Uuid;
 
 use super::error::ApiResult;
-use crate::domain::{Comment, Criterion, CriterionPatch, NewComment, NewCriterion};
+use crate::domain::{Comment, Criterion, CriterionPatch, CurrentUser, NewComment, NewCriterion};
 use crate::service::Services;
 
 pub async fn list_criteria(
@@ -50,9 +50,10 @@ pub async fn list_comments(
 
 pub async fn add_comment(
     State(s): State<Services>,
+    Extension(user): Extension<CurrentUser>,
     Path(key): Path<String>,
     Json(body): Json<NewComment>,
 ) -> ApiResult<(StatusCode, Json<Comment>)> {
-    let created = s.details.add_comment(&key, body).await?;
+    let created = s.details.add_comment(&key, &user, body).await?;
     Ok((StatusCode::CREATED, Json(created)))
 }

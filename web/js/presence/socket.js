@@ -3,7 +3,8 @@
 const PING_MS = 25_000;
 
 /**
- * Opens the socket and says hello with `hello` ({ name, status, text, in_huddle }).
+ * Opens the socket and says hello with `hello` ({ status, text, in_huddle }); the server knows
+ * who is connecting from the session.
  * Every server message goes to `onMessage(msg)`; `onClose()` runs once when the socket
  * closes for any reason other than `close()`.
  * Returns { send(update), close() }; `send` drops updates while the socket is not open.

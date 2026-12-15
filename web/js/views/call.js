@@ -45,7 +45,7 @@ function waiting(s, call) {
   let body;
   if (call?.status === 'needs-name') {
     body = [
-      h('p', { class: 'body-md' }, s.user.trim() ? `Ready to join the #${channel} huddle.` : 'Type your name in the top bar to join the huddle.'),
+      h('p', { class: 'body-md' }, s.user.trim() ? `Ready to join the #${channel} huddle.` : 'Sign in to join the huddle.'),
       h('div', { class: 'call-wait-actions' }, back,
         h('button', { class: 'btn btn-blue', type: 'button', disabled: !s.user.trim(), onclick: joinCall }, icon('headset_mic'), 'Join huddle')),
     ];

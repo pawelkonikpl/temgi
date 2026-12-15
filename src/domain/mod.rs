@@ -1,6 +1,8 @@
 //! Domain types, validation rules and repository contracts.
 //! This module has no dependency on the database or HTTP layers.
 
+mod auth;
+mod auth_ports;
 mod board;
 mod call;
 mod details;
@@ -14,6 +16,11 @@ mod validate_board;
 mod validate_details;
 mod validate_sprint;
 
+pub use auth::{
+    AuthError, CurrentUser, IdentityClaims, LoginTransaction, MAX_USER_NAME, Session, TokenSet,
+    constant_time_eq,
+};
+pub use auth_ports::{Clock, IdentityProvider, SessionStore, SystemClock, TokenVerifier};
 pub use board::{Board, BoardPatch, Column, ColumnSpec, NewBoard};
 pub use call::{
     ActiveCall, ClientMsg, MAX_PARTICIPANTS, MAX_SIGNAL_BYTES, MediaState, Participant, ServerMsg,

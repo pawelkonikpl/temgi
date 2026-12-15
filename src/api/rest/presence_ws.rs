@@ -7,6 +7,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use axum::{
+    Extension,
     extract::{
         State,
         ws::{Message, WebSocket, WebSocketUpgrade},
@@ -16,7 +17,9 @@ use axum::{
 use tokio::{sync::mpsc, time::Instant};
 use uuid::Uuid;
 
-use crate::domain::{ClientPresenceMsg, MAX_PRESENCE_BYTES, PresenceOutbox, ServerPresenceMsg};
+use crate::domain::{
+    ClientPresenceMsg, CurrentUser, MAX_PRESENCE_BYTES, PresenceOutbox, ServerPresenceMsg,
+};
 use crate::service::{PresenceService, Services};
 
 /// Frames above this are dropped by the transport; smaller oversize ones get `too_large`.
@@ -33,14 +36,19 @@ impl PresenceOutbox for ChannelOutbox {
     }
 }
 
-pub async fn upgrade(State(s): State<Services>, ws: WebSocketUpgrade) -> Response {
+/// The connecting user comes from the auth guard, never from the `hello` message.
+pub async fn upgrade(
+    State(s): State<Services>,
+    Extension(user): Extension<CurrentUser>,
+    ws: WebSocketUpgrade,
+) -> Response {
     ws.max_message_size(MAX_FRAME_BYTES)
-        .on_upgrade(move |socket| run(socket, s.presence))
+        .on_upgrade(move |socket| run(socket, s.presence, user))
 }
 
-async fn run(mut socket: WebSocket, presence: PresenceService) {
+async fn run(mut socket: WebSocket, presence: PresenceService, user: CurrentUser) {
     let (tx, mut rx) = mpsc::unbounded_channel();
-    let Some(conn) = handshake(&mut socket, &presence, tx).await else {
+    let Some(conn) = handshake(&mut socket, &presence, &user, tx).await else {
         let _ = socket.send(Message::Close(None)).await;
         return;
     };
@@ -75,6 +83,7 @@ async fn run(mut socket: WebSocket, presence: PresenceService) {
 async fn handshake(
     socket: &mut WebSocket,
     presence: &PresenceService,
+    user: &CurrentUser,
     tx: mpsc::UnboundedSender<ServerPresenceMsg>,
 ) -> Option<Uuid> {
     let first = tokio::time::timeout(HELLO_TIMEOUT, socket.recv()).await;
@@ -85,7 +94,6 @@ async fn handshake(
         return reject(socket, too_large()).await;
     }
     let Ok(ClientPresenceMsg::Hello {
-        name,
         status,
         text,
         in_huddle,
@@ -98,7 +106,7 @@ async fn handshake(
         .await;
     };
     let outbox = Arc::new(ChannelOutbox(tx));
-    match presence.connect(&name, &status, &text, in_huddle, outbox) {
+    match presence.connect(user, &status, &text, in_huddle, outbox) {
         Ok((conn, users)) => {
             if send(socket, &ServerPresenceMsg::Snapshot { users })
                 .await
