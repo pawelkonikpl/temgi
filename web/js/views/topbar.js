@@ -26,7 +26,10 @@ export function renderTopbar(root) {
   document.addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); search.focus(); }
   });
-  subscribe(['boards', 'board'], () => { crumb.textContent = activeBoard()?.name ?? 'No board'; });
+  subscribe(['view', 'boards', 'board', 'channel'], (s) => {
+    crumb.textContent = s.view === 'channel' ? `#${s.channel}` : activeBoard()?.name ?? 'No board';
+    search.disabled = s.view !== 'board';
+  });
   subscribe(['user'], (s) => { avatar.textContent = s.user ? initials(s.user) : '?'; });
   subscribe(['query'], (s) => { if (search.value !== s.query) search.value = s.query; });
 }

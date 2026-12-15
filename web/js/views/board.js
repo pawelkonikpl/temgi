@@ -1,4 +1,4 @@
-// Center pane: board header, filter chips and the columns configured for the active board.
+// Center pane (board view): board header, filter chips and the columns configured for the active board.
 import { h, icon, mount } from '../dom.js';
 import { createTask, linkChannel, moveTask, openTask, saveColumns } from '../actions.js';
 import { FILTERS, filterContext, matchesQuery } from '../filters.js';
@@ -10,13 +10,14 @@ import { openFormDialog } from './form-dialog.js';
 import { openBoardForm } from './nav.js';
 
 export function renderBoard(root) {
-  subscribe(['boards', 'board', 'tasks', 'filter', 'user', 'query', 'messages', 'channel'], (s) => {
+  subscribe(['view', 'boards', 'board', 'tasks', 'filter', 'user', 'query', 'linkedMessages'], (s) => {
+    if (s.view !== 'board') return;
     const board = activeBoard();
     if (!board) {
       mount(root, emptyState(s));
       return;
     }
-    const ctx = filterContext(s, board);
+    const ctx = filterContext(s);
     const filters = FILTERS.filter((f) => f.id !== 'discussed' || board.channel);
     const active = filters.find((f) => f.id === s.filter) ?? filters[0];
     const visible = s.tasks.filter((t) => active.test(t, ctx) && matchesQuery(t, s.query));

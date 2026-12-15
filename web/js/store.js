@@ -4,13 +4,17 @@ const state = {
   user: localStorage.getItem('temgi.user') ?? '',
   boards: [],
   channels: [],
+  view: 'board',      // 'board' | 'channel': what the center pane shows
   board: null,        // slug of the active board
   tasks: [],          // tasks of the active board
+  linkedMessages: [], // messages of the active board's linked channel (for "Discussed in")
   filter: 'all',      // 'all' | 'mine' | 'unassigned' | 'discussed'
   query: '',          // search text applied to the board's cards
-  channel: null,      // name of the channel shown in the dock
-  messages: [],
-  task: null,         // task shown in the dock instead of the chat
+  channel: null,      // name of the open channel; missing names stay here with channelMissing
+  channelMissing: false,
+  messages: [],       // messages of the open channel
+  channelTasks: [],   // tasks of the board linked to the open channel (for previews and the banner)
+  task: null,         // task shown in the modal
 };
 
 const listeners = [];
@@ -37,4 +41,9 @@ export function subscribe(keys, fn) {
 
 export function activeBoard() {
   return state.boards.find((b) => b.slug === state.board) ?? null;
+}
+
+/** The board whose linked channel is the open channel, if any. */
+export function channelBoard() {
+  return state.boards.find((b) => b.channel && b.channel === state.channel) ?? null;
 }
