@@ -1,0 +1,75 @@
+/* Design tokens copied from the reference mockup's Tailwind config (.github/task/board-ui-mockup.html). */
+:root {
+  --surface: #fbf9f7;              /* light-surface / background */
+  --surface-lowest: #ffffff;       /* light-surface-container-lowest */
+  --surface-low: #f5f3f1;          /* light-surface-container-low */
+  --surface-container: #efedec;    /* light-surface-container */
+  --surface-high: #eae8e6;         /* light-surface-container-high */
+  --surface-highest: #e4e2e0;      /* light-surface-container-highest */
+  --border-subtle: #e4e2e0;
+  --outline: #737373;
+  --on-surface: #1b1c1b;
+  --on-surface-variant: #594143;
+  --primary: #780026;
+  --primary-container: #9f1239;
+  --on-primary: #ffffff;
+  --secondary: #0051d5;
+  --secondary-container: #316bf3;
+  --on-secondary: #ffffff;
+  --emerald: #15803d;
+  --amber: #b45309;
+  --error: #ba1a1a;
+  --error-container: #ffdad6;
+  --on-error-container: #93000a;
+
+  --font-headline: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Spline Sans Mono", ui-monospace, Menlo, monospace;
+
+  --gutter-xs: 4px;
+  --gutter-sm: 8px;
+  --gutter-md: 12px;
+  --gutter-lg: 16px;
+  --gutter-xl: 24px;
+  --panel-pad: 16px;
+
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  --state-change: 100ms ease-out;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--on-surface);
+  font-family: var(--font-body);
+  font-size: 14px; line-height: 20px;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, p { margin: 0; }
+button, input, textarea, select { font: inherit; color: inherit; }
+
+/* Type scale (font-size / line-height / letter-spacing / weight). */
+.headline-lg { font: 700 24px/32px var(--font-headline); letter-spacing: -0.02em; }
+.headline-md { font: 600 18px/24px var(--font-headline); letter-spacing: -0.01em; }
+.headline-sm { font: 600 15px/20px var(--font-headline); letter-spacing: -0.01em; }
+.body-md { font: 400 14px/20px var(--font-body); }
+.body-sm { font: 400 13px/18px var(--font-body); }
+.label-lg { font: 600 13px/18px var(--font-body); letter-spacing: 0.01em; }
+.label-md { font: 500 12px/16px var(--font-body); letter-spacing: 0.01em; }
+.label-sm { font: 600 12px/16px var(--font-body); letter-spacing: 0.02em; }
+.mono-sm { font: 500 12px/16px var(--font-mono); }
+
+.text-muted { color: var(--on-surface-variant); }
+.text-secondary { color: var(--secondary); }
+.text-primary { color: var(--primary); }
+.tabular { font-variant-numeric: tabular-nums; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.hidden { display: none !important; }

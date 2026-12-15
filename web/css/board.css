@@ -1,0 +1,46 @@
+/* Board header, filter chips, configurable columns and ticket cards. */
+.board-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--gutter-md); }
+.board-head-text { display: flex; flex-direction: column; gap: var(--gutter-xs); }
+.board-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gutter-sm); }
+.board-title h1 { text-wrap: balance; }
+.board-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gutter-sm); }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gutter-sm); }
+
+/* Equal widths when they fit (like grid-cols-3), horizontal scroll beyond that. */
+.columns {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(240px, 1fr);
+  gap: var(--gutter-md); align-items: start; overflow-x: auto; padding-bottom: var(--gutter-xs);
+}
+.column {
+  background: var(--surface-low); border-radius: var(--radius-md); padding: var(--gutter-md);
+  display: flex; flex-direction: column; gap: var(--gutter-md);
+  transition: box-shadow var(--state-change);
+}
+.column.drop-target { box-shadow: inset 0 0 0 2px var(--secondary); }
+.column-head { display: flex; align-items: center; justify-content: space-between; padding: 0 var(--gutter-xs); }
+.column-head-title { display: flex; align-items: center; gap: var(--gutter-sm); min-width: 0; }
+.column-cards { display: flex; flex-direction: column; gap: var(--gutter-md); min-height: 40px; }
+
+.card {
+  width: 100%; background: var(--surface-lowest); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+  padding: var(--panel-pad); display: flex; flex-direction: column; gap: var(--gutter-md);
+  cursor: grab; transition: border-color var(--state-change);
+}
+.card:hover, .card:focus-visible { border-color: var(--outline); outline: none; }
+.card.dragging { opacity: .4; }
+.card-top { display: flex; align-items: center; justify-content: space-between; gap: var(--gutter-sm); }
+.card h3 { text-wrap: balance; }
+.card-desc { margin-top: var(--gutter-xs); color: var(--on-surface-variant); text-wrap: pretty; }
+.card-linked { display: flex; align-items: center; gap: var(--gutter-xs); color: var(--secondary); }
+.card-linked .msym { font-size: 13px; }
+.card-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--gutter-sm);
+  padding-top: var(--gutter-sm); border-top: 1px solid var(--border-subtle);
+}
+.card-person { display: flex; align-items: center; gap: var(--gutter-xs); }
+
+.empty-state {
+  padding: 48px var(--gutter-xl); text-align: center; border: 1px dashed var(--border-subtle); border-radius: var(--radius-md);
+  display: flex; flex-direction: column; align-items: center; gap: var(--gutter-md); background: var(--surface-lowest);
+}
+.column-empty { padding: var(--gutter-sm); text-align: center; color: var(--outline); }

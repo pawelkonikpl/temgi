@@ -1,0 +1,125 @@
+use std::fmt;
+use std::str::FromStr;
+
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+use super::DomainError;
+
+const TASK_KEY_PREFIX: &str = "TEM-";
+
+/// Human-readable task identifier, `TEM-<n>` with n >= 1.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TaskKey(pub i64);
+
+impl fmt::Display for TaskKey {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{TASK_KEY_PREFIX}{}", self.0)
+    }
+}
+
+impl FromStr for TaskKey {
+    type Err = DomainError;
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        s.strip_prefix(TASK_KEY_PREFIX)
+            .and_then(|n| n.parse::<i64>().ok())
+            .filter(|n| *n >= 1)
+            .map(TaskKey)
+            .ok_or_else(|| DomainError::NotFound(format!("task {s}")))
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Task {
+    pub id: Uuid,
+    pub key: String,
+    pub title: String,
+    pub description: String,
+    /// Slug of the board the task belongs to.
+    pub board: String,
+    /// Key of the board column the task sits in.
+    pub status: String,
+    /// Display name of that column.
+    pub status_name: String,
+    pub assignee: Option<String>,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct NewTask {
+    /// Board slug; required.
+    #[serde(default)]
+    pub board: String,
+    #[serde(default)]
+    pub title: String,
+    #[serde(default)]
+    pub description: String,
+    pub assignee: Option<String>,
+    /// Column key; the board's first column when omitted.
+    pub status: Option<String>,
+}
+
+/// Filter for listing tasks; a status is only meaningful within a board.
+#[derive(Debug, Clone, Default)]
+pub struct TaskFilter {
+    pub board: Option<String>,
+    pub status: Option<String>,
+}
+
+/// Partial update; `None` leaves the field unchanged.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct TaskPatch {
+    pub title: Option<String>,
+    pub description: Option<String>,
+    pub status: Option<String>,
+    pub assignee: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Channel {
+    pub id: Uuid,
+    pub name: String,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Message {
+    pub id: Uuid,
+    pub channel_id: Uuid,
+    pub parent_id: Option<Uuid>,
+    pub author: String,
+    pub body: String,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct NewMessage {
+    #[serde(default)]
+    pub author: String,
+    #[serde(default)]
+    pub body: String,
+    pub parent_id: Option<Uuid>,
+}
+
+/// A root message with its replies in chronological order.
+#[derive(Debug, Clone, Serialize)]
+pub struct Thread {
+    pub channel: String,
+    pub pinned_at: DateTime<Utc>,
+    pub root: Message,
+    pub replies: Vec<Message>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct TaskContext {
+    pub task: Task,
+    pub threads: Vec<Thread>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PinOutcome {
+    Created,
+    AlreadyPinned,
+}

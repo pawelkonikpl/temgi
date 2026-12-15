@@ -1,0 +1,17 @@
+/* Modal dialogs (native <dialog>) in the mockup's surface style. */
+dialog {
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 0;
+  width: min(520px, 92vw); background: var(--surface-lowest); color: var(--on-surface);
+  box-shadow: 0 16px 48px rgb(27 28 27 / .18);
+}
+dialog::backdrop { background: rgb(27 28 27 / .32); }
+.dialog-form { padding: var(--gutter-xl); display: flex; flex-direction: column; gap: var(--gutter-lg); }
+.dialog-form label { display: flex; flex-direction: column; gap: var(--gutter-xs); }
+.dialog-actions { display: flex; justify-content: flex-end; gap: var(--gutter-sm); margin-top: var(--gutter-xs); }
+
+.col-rows { display: flex; flex-direction: column; gap: var(--gutter-sm); max-height: 50vh; overflow-y: auto; }
+.col-row {
+  display: grid; grid-template-columns: 120px 1fr auto auto auto; gap: var(--gutter-xs); align-items: center;
+  padding: var(--gutter-xs) var(--gutter-sm); background: var(--surface-low); border-radius: var(--radius);
+}
+.col-add { display: grid; grid-template-columns: 120px 1fr auto; gap: var(--gutter-xs); }

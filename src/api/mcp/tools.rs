@@ -1,0 +1,176 @@
+use rmcp::{
+    ServerHandler, handler::server::wrapper::Parameters, schemars, schemars::JsonSchema, tool,
+    tool_handler, tool_router,
+};
+use serde::Deserialize;
+use uuid::Uuid;
+
+use crate::domain::{NewMessage, PinOutcome, TaskFilter};
+use crate::service::{Services, render_boards, render_context};
+
+#[derive(Clone)]
+pub struct TemgiMcp {
+    services: Services,
+}
+
+impl TemgiMcp {
+    pub fn new(services: Services) -> Self {
+        Self { services }
+    }
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct ListTasksArgs {
+    /// Optional board slug; list_boards shows the boards.
+    pub board: Option<String>,
+    /// Optional column key of that board; requires `board`.
+    pub status: Option<String>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct TaskKeyArgs {
+    /// Task key, e.g. TEM-1.
+    pub task_key: String,
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct PostMessageArgs {
+    /// Channel name, e.g. backend.
+    pub channel: String,
+    /// Display name of the author.
+    pub author: String,
+    /// Message text.
+    pub body: String,
+    /// Root message id to reply in its thread; omit to start a new thread.
+    pub parent_id: Option<String>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct PinThreadArgs {
+    /// Task key, e.g. TEM-1.
+    pub task_key: String,
+    /// Id of the thread's root message.
+    pub message_id: String,
+}
+
+fn parse_id(field: &str, raw: &str) -> Result<Uuid, String> {
+    raw.parse()
+        .map_err(|_| format!("{field} is not a valid UUID"))
+}
+
+#[tool_router]
+impl TemgiMcp {
+    #[tool(
+        description = "List Temgi boards with their columns. Column keys are the valid task statuses of that board."
+    )]
+    async fn list_boards(&self) -> Result<String, String> {
+        let boards = self
+            .services
+            .boards
+            .list()
+            .await
+            .map_err(|e| e.to_string())?;
+        Ok(render_boards(&boards))
+    }
+
+    #[tool(description = "List Temgi tasks with key, board, status and assignee.")]
+    async fn list_tasks(
+        &self,
+        Parameters(args): Parameters<ListTasksArgs>,
+    ) -> Result<String, String> {
+        let filter = TaskFilter {
+            board: args.board,
+            status: args.status,
+        };
+        let tasks = self
+            .services
+            .tasks
+            .list(filter)
+            .await
+            .map_err(|e| e.to_string())?;
+        if tasks.is_empty() {
+            return Ok("No tasks.".into());
+        }
+        let lines: Vec<String> = tasks
+            .iter()
+            .map(|t| {
+                let who = t.assignee.as_deref().unwrap_or("unassigned");
+                format!(
+                    "- {} [{} / {}] {} ({who})",
+                    t.key, t.board, t.status_name, t.title
+                )
+            })
+            .collect();
+        Ok(lines.join("\n"))
+    }
+
+    #[tool(
+        description = "Get the full context of a task: its fields plus every chat thread pinned to it, as Markdown."
+    )]
+    async fn get_task_context(
+        &self,
+        Parameters(args): Parameters<TaskKeyArgs>,
+    ) -> Result<String, String> {
+        let ctx = self
+            .services
+            .context
+            .get(&args.task_key)
+            .await
+            .map_err(|e| e.to_string())?;
+        Ok(render_context(&ctx))
+    }
+
+    #[tool(
+        description = "Post a message to a channel, optionally as a reply in a thread. Returns the message id."
+    )]
+    async fn post_message(
+        &self,
+        Parameters(args): Parameters<PostMessageArgs>,
+    ) -> Result<String, String> {
+        let parent_id = args
+            .parent_id
+            .as_deref()
+            .map(|p| parse_id("parent_id", p))
+            .transpose()?;
+        let msg = NewMessage {
+            author: args.author,
+            body: args.body,
+            parent_id,
+        };
+        let saved = self
+            .services
+            .chat
+            .post(&args.channel, msg)
+            .await
+            .map_err(|e| e.to_string())?;
+        Ok(format!("Posted message {} in #{}", saved.id, args.channel))
+    }
+
+    #[tool(
+        description = "Pin a chat thread (by its root message id) to a task so it becomes part of the task context."
+    )]
+    async fn pin_thread(
+        &self,
+        Parameters(args): Parameters<PinThreadArgs>,
+    ) -> Result<String, String> {
+        let id = parse_id("message_id", &args.message_id)?;
+        let outcome = self
+            .services
+            .chat
+            .pin(&args.task_key, id)
+            .await
+            .map_err(|e| e.to_string())?;
+        Ok(match outcome {
+            PinOutcome::Created => format!("Pinned thread {id} to {}", args.task_key),
+            PinOutcome::AlreadyPinned => {
+                format!("Thread {id} was already pinned to {}", args.task_key)
+            }
+        })
+    }
+}
+
+#[tool_handler(
+    name = "temgi",
+    instructions = "Temgi combines tasks and team chat. Use get_task_context to read a task with its pinned discussions."
+)]
+impl ServerHandler for TemgiMcp {}

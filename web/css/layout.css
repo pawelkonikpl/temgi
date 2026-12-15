@@ -1,0 +1,72 @@
+/* App shell: top bar and the 232px | 1fr | 368px workbench from the mockup. */
+.app { min-height: 100vh; display: flex; flex-direction: column; }
+
+.topbar {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between;
+  gap: var(--gutter-lg); padding: var(--gutter-sm) var(--gutter-lg);
+  background: var(--surface-lowest); border-bottom: 1px solid var(--border-subtle);
+}
+.topbar-left { display: flex; align-items: center; gap: var(--gutter-md); min-width: 0; }
+.brand { display: flex; align-items: center; gap: var(--gutter-sm); }
+.brand-mark {
+  width: 32px; height: 32px; border-radius: var(--radius); background: var(--primary); color: var(--on-primary);
+  display: flex; align-items: center; justify-content: center;
+}
+.crumb-sep { color: var(--surface-highest); }
+.crumb { padding: var(--gutter-xs) var(--gutter-sm); border-radius: var(--radius); }
+
+.search { flex: 1; max-width: 448px; position: relative; display: flex; align-items: center; }
+.search .msym { position: absolute; left: 12px; font-size: 15px; color: var(--on-surface-variant); }
+.search input {
+  width: 100%; padding: var(--gutter-sm) 56px var(--gutter-sm) 36px; border-radius: var(--radius);
+  background: var(--surface-low); border: 1px solid var(--border-subtle); font: 400 14px/20px var(--font-body);
+}
+.search input:focus { outline: none; background: var(--surface-lowest); border-color: var(--secondary); }
+.search kbd {
+  position: absolute; right: var(--gutter-sm); padding: 0 var(--gutter-xs); border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle); background: var(--surface-lowest); color: var(--on-surface-variant);
+  font: 500 12px/16px var(--font-mono);
+}
+@media (max-width: 767px) { .search { display: none; } }
+
+.topbar-right { display: flex; align-items: center; gap: var(--gutter-md); }
+.user-pill {
+  display: flex; align-items: center; gap: var(--gutter-sm); padding: var(--gutter-xs) var(--gutter-md);
+  border-radius: 9999px; background: var(--surface-low); border: 1px solid var(--border-subtle);
+}
+.user-pill input { border: 0; background: transparent; width: 130px; font: 500 12px/16px var(--font-body); padding: 2px 0; }
+.user-pill input:focus { outline: none; }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); flex: none; }
+
+.workbench { flex: 1; display: grid; grid-template-columns: 1fr; }
+@media (min-width: 1024px) { .workbench { grid-template-columns: 232px minmax(0, 1fr) 368px; } }
+
+.nav {
+  background: var(--surface-low); border-right: 1px solid var(--border-subtle);
+  padding: var(--gutter-lg); display: flex; flex-direction: column; gap: var(--gutter-xl);
+}
+.nav-section { display: flex; flex-direction: column; gap: var(--gutter-xs); }
+.nav-head { display: flex; align-items: center; justify-content: space-between; padding: 0 var(--gutter-sm); }
+.nav-head h2 { font: 600 12px/16px var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--on-surface-variant); }
+.nav-head .icon-btn { padding: 0; min-width: 20px; min-height: 20px; }
+.nav-item {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--gutter-sm);
+  padding: var(--gutter-sm); border-radius: var(--radius); color: var(--on-surface-variant); text-decoration: none;
+  transition: background-color var(--state-change), color var(--state-change); cursor: pointer;
+}
+.nav-item:hover { background: var(--surface-container); color: var(--on-surface); }
+.nav-item[aria-current="page"] { background: var(--surface-high); color: var(--on-surface); }
+.nav-item-main { display: flex; align-items: center; gap: var(--gutter-sm); min-width: 0; }
+.nav-item .msym { font-size: 18px; }
+.nav-item .hash { font: 500 12px/16px var(--font-mono); }
+.nav-item[aria-current="page"] .hash { color: var(--primary); }
+.nav-item[aria-current="page"] .board-icon { color: var(--secondary); }
+.nav-empty { padding: var(--gutter-xs) var(--gutter-sm); color: var(--on-surface-variant); font: 400 13px/18px var(--font-body); }
+
+.main { background: var(--surface); padding: var(--gutter-xl); display: flex; flex-direction: column; gap: var(--gutter-lg); min-width: 0; }
+
+.dock {
+  background: var(--surface-lowest); border-left: 1px solid var(--border-subtle);
+  display: flex; flex-direction: column; min-height: 0;
+}
+@media (min-width: 1024px) { .dock { position: sticky; top: 49px; height: calc(100vh - 49px); } }

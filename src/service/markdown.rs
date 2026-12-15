@@ -1,0 +1,67 @@
+use std::fmt::Write;
+
+use crate::domain::{Board, Message, TaskContext, Thread};
+
+/// Renders a task context as Markdown meant to be read by an LLM.
+pub fn render_context(ctx: &TaskContext) -> String {
+    let t = &ctx.task;
+    let mut out = String::new();
+    let _ = writeln!(out, "# {} {}\n", t.key, t.title);
+    let _ = writeln!(out, "- Board: {}", t.board);
+    let _ = writeln!(out, "- Status: {} ({})", t.status_name, t.status);
+    let _ = writeln!(
+        out,
+        "- Assignee: {}",
+        t.assignee.as_deref().unwrap_or("unassigned")
+    );
+    let _ = writeln!(out, "- Updated: {}\n", t.updated_at.to_rfc3339());
+    if !t.description.trim().is_empty() {
+        let _ = writeln!(out, "## Description\n\n{}\n", t.description.trim());
+    }
+    out.push_str("## Pinned threads\n\n");
+    if ctx.threads.is_empty() {
+        out.push_str("No pinned threads.\n");
+    }
+    for thread in &ctx.threads {
+        render_thread(&mut out, thread);
+    }
+    out
+}
+
+fn render_thread(out: &mut String, thread: &Thread) {
+    let _ = writeln!(out, "### #{} (thread {})\n", thread.channel, thread.root.id);
+    render_message(out, &thread.root, "");
+    for reply in &thread.replies {
+        render_message(out, reply, "  ");
+    }
+    out.push('\n');
+}
+
+fn render_message(out: &mut String, msg: &Message, indent: &str) {
+    let time = msg.created_at.format("%Y-%m-%d %H:%M");
+    let _ = writeln!(
+        out,
+        "{indent}- **{}** ({time}): {}",
+        msg.author,
+        msg.body.trim()
+    );
+}
+
+/// Renders boards and their columns (`key` = valid status) as Markdown.
+pub fn render_boards(boards: &[Board]) -> String {
+    if boards.is_empty() {
+        return "No boards.".into();
+    }
+    let mut out = String::new();
+    for board in boards {
+        let _ = writeln!(out, "## {} ({})", board.name, board.slug);
+        if let Some(channel) = &board.channel {
+            let _ = writeln!(out, "Channel: #{channel}");
+        }
+        for col in &board.columns {
+            let _ = writeln!(out, "- `{}`: {}", col.key, col.name);
+        }
+        out.push('\n');
+    }
+    out
+}

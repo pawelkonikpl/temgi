@@ -1,0 +1,67 @@
+# Temgi (prototype)
+
+Tasks + team chat in one place, with an MCP server that lets an LLM read a task's
+full context: the task itself plus every chat thread pinned to it.
+
+Tasks live on boards. Each board's columns (and therefore the valid task statuses)
+are data in the database, configured through the API or the web UI, not code.
+
+## Run
+
+```bash
+docker compose up --build        # Postgres 16 + app on http://localhost:3000
+curl localhost:3000/health       # -> ok
+open http://localhost:3000/      # web UI
+```
+
+Locally without the app container: `docker compose up -d db`, copy `.env.example` to `.env`, then `cargo run`.
+
+## MCP
+
+Streamable HTTP endpoint: `http://localhost:3000/mcp`
+
+```bash
+claude mcp add --transport http temgi http://localhost:3000/mcp
+```
+
+Tools: `list_boards`, `list_tasks(board?, status?)`, `get_task_context`, `post_message`, `pin_thread`.
+If clients reach the server by a host name other than localhost, add it to `MCP_ALLOWED_HOSTS`.
+
+## REST
+
+| Method | Path | Body |
+|---|---|---|
+| POST / GET | `/boards` | `{slug, name, channel?, columns: [{key, name}]}` |
+| GET / PATCH | `/boards/{slug}` | `{name?, channel?}` (`channel: ""` unlinks) |
+| PUT | `/boards/{slug}/columns` | `[{key, name}, …]` – full list, left to right |
+| POST / GET | `/tasks` (`?board=&status=`; `status` needs `board`) | `{board, title, description?, assignee?, status?}` |
+| GET / PATCH | `/tasks/{key}` | `{title?, description?, status?, assignee?}` |
+| POST | `/tasks/{key}/pins` | `{message_id}` |
+| GET | `/tasks/{key}/context` | |
+| POST / GET | `/channels` | `{name}` |
+| POST / GET | `/channels/{name}/messages` | `{author, body, parent_id?}` |
+
+### Board columns
+
+`PUT /boards/{slug}/columns` replaces the whole column list: a key present before and after keeps
+its column (rename / reorder, tasks stay), a new key adds a column, a missing key removes one. A
+column that still holds tasks cannot be removed (409). A task's `status` is a column key of its
+board; a new task without `status` lands in the first column. Migration `0002` moves existing tasks
+to a seeded `default` board whose columns mirror the old statuses; it is ordinary, editable data.
+
+## Web UI
+
+Static files in `web/` (plain ES modules + CSS, no build step), served by the same binary at `/`
+from `WEB_DIR` (default `web`). Three panes: channels and boards, the active board with
+drag-and-drop between its configured columns ("Configure columns" edits them), and the chat of the
+board's linked channel. There is no login: the name typed in the top bar is used as message author.
+
+## Layout
+
+- `src/domain` – types, validation, repository contracts (no I/O)
+- `src/service` – use cases shared by REST and MCP, Markdown rendering
+- `src/infra/postgres` – sqlx implementations of the contracts
+- `src/api/rest`, `src/api/mcp` – inbound adapters
+- `web/` – browser UI (`js/api.js` is its only HTTP client, `js/views/` one file per pane or dialog)
+- `migrations/` – run automatically on start
+- `.github/task/` – plans and acceptance criteria (`board-ui.md`, with the reference mockup)
