@@ -21,5 +21,5 @@ chk D6b 404 "$(c POST /tasks/TEM-999/comments '{"body":"b"}')"
 chk D7 201 "$(c POST /tasks/TEM-3/comments '{"body":"Combined P99 dropped to 42ms with TEM-4 batching."}')"
 c POST /tasks/TEM-3/comments '{"body":"Keeping this in progress until the soak test."}' >/dev/null
 chk D7b "2 asc" "$(c GET /tasks/TEM-3/comments)"; jq -c '[.[].author]' /tmp/r
-chk D8a 400 "$(c POST /tasks/TEM-3/comments '{"body":"b"}')"
+chk D8a "201 author = signed-in user (body's author ignored)" "$(c POST /tasks/TEM-3/comments '{"author":"  ","body":"b"}')"
 chk D8b 400 "$(c POST /tasks/TEM-3/comments '{"body":"  "}')"

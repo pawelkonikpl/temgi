@@ -92,7 +92,7 @@
       "email": "ala@temgi.example",
       "emailVerified": true,
       "firstName": "Ala",
-      "lastName": "",
+      "lastName": "Nowak",
       "credentials": [
         {
           "type": "password",
@@ -107,7 +107,7 @@
       "email": "bartek@temgi.example",
       "emailVerified": true,
       "firstName": "Bartek",
-      "lastName": "",
+      "lastName": "Wiśniewski",
       "credentials": [
         {
           "type": "password",
@@ -122,7 +122,7 @@
       "email": "celina@temgi.example",
       "emailVerified": true,
       "firstName": "Celina",
-      "lastName": "",
+      "lastName": "Kowalska",
       "credentials": [
         {
           "type": "password",

@@ -2,6 +2,8 @@
 
 mod auth;
 mod auth_crypto;
+#[cfg(test)]
+mod auth_tests;
 mod boards;
 mod calls;
 mod chat;

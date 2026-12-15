@@ -11,7 +11,7 @@ Dziś autorem wiadomości, komentarza i uczestnikiem huddle'a jest dowolne imię
 - **Nie przenoszę:** ról `admin`/`user` (Temgi nie ma dziś akcji tylko dla admina), metryk, wielu tenantów.
 
 ## Definicje
-- **Użytkownik (`CurrentUser`)**: `{ id, name, username }`. `id` = claim `sub` z Keycloaka (stały, jedyny identyfikator). `username` = `preferred_username`. `name` = claim `name`, a gdy pusty: `preferred_username`; przycięty do 100 znaków. `name` służy tylko do wyświetlania.
+- **Użytkownik (`CurrentUser`)**: `{ id, name, username }`. `id` = claim `sub` z Keycloaka (stały, jedyny identyfikator). `username` = `preferred_username`. `name` = claim `name`, a gdy pusty: `preferred_username`; przycięty do 40 znaków (limit nazwy uczestnika huddle'a i obecności). `name` służy tylko do wyświetlania.
 - **Sesja**: rekord po stronie serwera `{ session_id, user, id_token, refresh_token, created_at, last_seen_at }`, identyfikowany losowym `session_id` (32 bajty, base64url) w ciasteczku. Ważna, gdy od `last_seen_at` minęło < 30 min (bezczynność) i od `created_at` < 8 h (limit bezwzględny), tak jak `ssoSessionIdleTimeout`/`ssoSessionMaxLifespan` realmu. Każde uwierzytelnione żądanie przesuwa `last_seen_at`. Restart serwera kasuje wszystkie sesje (trzeba zalogować się ponownie).
 - **Transakcja logowania**: `{ state, nonce, code_verifier, return_to }` w pamięci, ważna 10 min, identyfikowana ciasteczkiem `temgi-login`; zużywana jednorazowo przez callback.
 - **Żądanie uwierzytelnione**: ma ważną sesję (ciasteczko) **albo** nagłówek `Authorization: Bearer <access token>` z poprawnym podpisem, `iss` = skonfigurowany issuer, `aud` zawiera `temgi`, nieprzeterminowany. Bearer ma pierwszeństwo, gdy są oba.
@@ -77,11 +77,18 @@ Skrypty: `scripts/dev-token.sh <user>` drukuje access token z `temgi-cli` (hasł
 | A19 | Sesja aktywna, ale 8 h od zalogowania | 401 | przypadek brzegowy |
 | A20 | Keycloak zatrzymany, klik „Zaloguj się” | 503 `identity provider unavailable`, serwer działa dalej | przypadek brzegowy |
 | A21 | Użytkownik bez claimu `name` (tylko `preferred_username: "zed"`) | `name` = „zed” | przypadek brzegowy |
-| A22 | Claim `name` o długości 300 znaków | `name` przycięte do 100 znaków | przypadek brzegowy |
+| A22 | Claim `name` o długości 300 znaków | `name` przycięte do 40 znaków | przypadek brzegowy |
 | A23 | Brak `OIDC_CLIENT_SECRET` w env | Serwer kończy start z błędem nazywającym zmienną | negatywny |
 | A24 | Stare wiadomości z bazy sprzed migracji | Wyświetlają się jak dotąd, `author_id: null` | przypadek brzegowy |
 | A25 | `scripts/seed-demo.sh`, potem `smoke-rest.sh`, `smoke-details.sh`, `smoke-sprints.sh`, `smoke-mcp.sh` na świeżej bazie | Przechodzą (z tokenami); seed pokazuje rozmowę Ala/Bartek/Celina | pozytywny |
 | A26 | `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test` | Czyste | pozytywny |
+
+## Zmiany w trakcie implementacji
+- `name` przycinane do 40 znaków, nie 100: tyle przyjmuje nazwa uczestnika huddle'a i obecności.
+- Użytkownicy demo mają nazwiska („Ala Nowak”, „Bartek Wiśniewski”, „Celina Kowalska”): Keycloak 26 bez nazwiska odrzuca logowanie („Account is not fully set up”).
+- W UI `store.user` zostaje napisem (nazwa zalogowanego), a pełny obiekt `{id, name, username}` jest w `store.me`; dzięki temu filtry, kompozytor i huddle działają bez zmian.
+- A20: 503 przy logowaniu, gdy serwer jeszcze nie pobrał discovery z Keycloaka. Gdy discovery jest już w pamięci, `/auth/login` przekierowuje do Keycloaka, a przeglądarka pokazuje, że Keycloak nie odpowiada. Bearer przy niedostępnych kluczach: 503.
+- Obecność (uzgodnione z wątkiem obecności): `PresenceUser` ma `id`, `offline` niesie `{id, name}`, rejestr kluczuje po `id`.
 
 ## Poza zakresem
 - Role i uprawnienia (kto może tworzyć tablice, kanały). Każdy zalogowany może wszystko, co dziś może każdy.
