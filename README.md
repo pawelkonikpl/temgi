@@ -52,9 +52,11 @@ to a seeded `default` board whose columns mirror the old statuses; it is ordinar
 ## Web UI
 
 Static files in `web/` (plain ES modules + CSS, no build step), served by the same binary at `/`
-from `WEB_DIR` (default `web`). Three panes: channels and boards, the active board with
-drag-and-drop between its configured columns ("Configure columns" edits them), and the chat of the
-board's linked channel. There is no login: the name typed in the top bar is used as message author.
+from `WEB_DIR` (default `web`). Two panes after the reference mockup: channels and boards on the
+left, and in the center either a board (`#/boards/{slug}`: drag-and-drop between its configured
+columns, "Configure columns" edits them) or a channel (`#/channels/{name}`: messages with inline
+ticket previews and a composer). Ticket details open in a modal. There is no login: the name typed
+in the top bar is used as message author.
 
 ## Layout
 
@@ -64,4 +66,4 @@ board's linked channel. There is no login: the name typed in the top bar is used
 - `src/api/rest`, `src/api/mcp` – inbound adapters
 - `web/` – browser UI (`js/api.js` is its only HTTP client, `js/views/` one file per pane or dialog)
 - `migrations/` – run automatically on start
-- `.github/task/` – plans and acceptance criteria (`board-ui.md`, with the reference mockup)
+- `.github/task/` – plans and acceptance criteria (`board-ui.md`, with the reference mockups)

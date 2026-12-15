@@ -83,6 +83,35 @@ Bez zmian: czysty JS + CSS bez budowania. Klasy Tailwinda z makiety są przepisa
 | V8 | `grep` po `web/` dla nazw i liczb z makiety (`LAT-`, `Maya`, `pts`, `High`, `Huddle`) | brak trafień: żadnych zmyślonych danych | negatywny |
 | V9 | Strona bez dostępu do Google Fonts | UI działa, fonty systemowe, przyciski z ikonami nadal mają etykiety | brzegowy |
 
+## Rewizja 3: bez prawego panelu (makieta v2)
+
+Nowa makieta (`.github/task/board-ui-mockup-v2.html`) ma cztery ekrany: tablicę, czat, rozmowę wideo i „transcript → task”. Tablica i czat mają po dwa panele: lewy panel nawigacji i jeden widok w środku. Prawego panelu już nie ma.
+
+### Zakres
+- **Siatka** zmienia się na `232px | 1fr`. Prawy dock znika.
+- **Widok tablicy** (`#/boards/{slug}`) jak w ekranie 1. Nagłówek, chipy i kolumny zostają bez zmian. Kolumny nadal pochodzą z `board.columns` i dalej edytuje się je w „Configure columns”.
+- **Widok kanału** (`#/channels/{name}`) jak w ekranie 2 („Team Chat”), ale dla kanału, bo backend nie ma wiadomości prywatnych. Zawiera:
+  - nagłówek z `# nazwa` (`headline-md`), chip „Channel” i podtytuł „n messages · m threads”, a po prawej przycisk „Open board”, gdy kanał jest podpięty do tablicy;
+  - baner „Active on <tablica>: TEM-…” z kluczami zadań wspomnianych w kanale, które leżą na tablicy podpiętej do kanału (bez banera, gdy nie ma żadnych);
+  - separatory dni („Today · Dec 15”), wiadomości jak w makiecie (`max-w-prose`), podgląd zadania pod wiadomością (tło `surface-container-lowest`, `max-w-lg`), chip „Reply in thread (n)”, gdy wiadomość ma odpowiedzi (sam licznik, bez widoku wątku);
+  - composer na dole widoku.
+- **Szczegóły zadania** otwierają się w oknie modalnym, a nie w docku: klik w kartę, klucz w czacie lub „Open ticket”.
+- **Lewy panel**: kliknięcie kanału otwiera widok kanału, a kliknięcie tablicy otwiera widok tablicy. Aktywny jest ten element, którego widok jest otwarty.
+- **Poza zakresem**: ekran wideo i „transcript → task” (wideo było poza zakresem od początku, transkrypcji nie ma w backendzie), wiadomości prywatne, „Shared tickets”, huddle, „Convert to ticket”, widok wątku.
+
+### Kryteria akceptacji (rewizja 3)
+
+| # | Wejście / sytuacja | Oczekiwany wynik | Rodzaj |
+|---|---|---|---|
+| W1 | `#/boards/sprint-31` przy 1440 px | dwa panele: 232 px + reszta; brak prawego panelu; kolumny jak w `GET /boards/sprint-31` | pozytywny |
+| W2 | Klik kanału w lewym panelu | adres `#/channels/{name}`, środek pokazuje czat kanału, kanał podświetlony w nawigacji | pozytywny |
+| W3 | Wiadomość z `TEM-n` z tablicy podpiętej do kanału | podgląd zadania pod wiadomością; klucz w banerze „Active on …” | pozytywny |
+| W4 | Kanał niepodpięty do żadnej tablicy | brak banera i brak „Open board”; klucze zadań nadal klikalne (modal) | brzegowy |
+| W5 | Klik karty na tablicy | modal ze szczegółami i wyborem kolumny; zmiana kolumny przenosi kartę na tablicy | pozytywny |
+| W6 | `#/channels/nieistnieje` | komunikat „Channel not found” w środku, bez wyjątku w konsoli | negatywny |
+| W7 | Wiadomości z dwóch różnych dni | separator dnia przed każdą grupą | brzegowy |
+| W8 | Kryteria V2–V9 z rewizji 2 | nadal spełnione | pozytywny |
+
 ## Kryteria akceptacji (rewizja 1)
 
 | # | Wejście / sytuacja | Oczekiwany wynik | Rodzaj |

@@ -1,20 +1,18 @@
 // Use cases of the UI: each loads or changes data through the API and updates the store.
 import { api } from './api.js';
-import { activeBoard, get, set } from './store.js';
+import { activeBoard, channelBoard, get, set } from './store.js';
 
 export async function loadNav() {
   const [boards, channels] = await Promise.all([api.listBoards(), api.listChannels()]);
   set({ boards, channels });
 }
 
-/** Shows a board; its linked channel (if any) opens in the dock. */
+/** Opens a board in the center pane, with the messages of its linked channel for chat badges. */
 export async function selectBoard(slug) {
   const exists = get().boards.some((b) => b.slug === slug);
-  set({ board: exists ? slug : null, tasks: [], task: null });
-  const board = activeBoard();
-  if (!board) return;
-  if (board?.channel) await selectChannel(board.channel);
-  await reloadTasks();
+  set({ view: 'board', board: exists ? slug : null, tasks: [], linkedMessages: [], task: null });
+  if (!exists) return;
+  await Promise.all([reloadTasks(), reloadLinkedMessages()]);
 }
 
 export async function reloadTasks() {
@@ -22,9 +20,22 @@ export async function reloadTasks() {
   set({ tasks: board ? await api.listTasks(board) : [] });
 }
 
+async function reloadLinkedMessages() {
+  const channel = activeBoard()?.channel;
+  set({ linkedMessages: channel ? await api.listMessages(channel) : [] });
+}
+
+/** Opens a channel in the center pane, with the tasks of the board linked to it. */
 export async function selectChannel(name) {
-  set({ channel: name, messages: [], task: null });
-  if (name) set({ messages: await api.listMessages(name) });
+  const exists = get().channels.some((c) => c.name === name);
+  set({ view: 'channel', channel: name, channelMissing: !exists, messages: [], channelTasks: [], task: null });
+  if (!exists) return;
+  const board = channelBoard();
+  const [messages, channelTasks] = await Promise.all([
+    api.listMessages(name),
+    board ? api.listTasks(board.slug) : [],
+  ]);
+  set({ messages, channelTasks });
 }
 
 export async function createBoard(input) {
@@ -36,20 +47,22 @@ export async function createBoard(input) {
 export async function createChannel(name) {
   const channel = await api.createChannel(name);
   await loadNav();
-  await selectChannel(channel.name);
+  location.hash = `#/channels/${channel.name}`;
+}
+
+function replaceBoard(updated) {
+  set({ boards: get().boards.map((b) => (b.slug === updated.slug ? updated : b)) });
 }
 
 /** Replaces the active board's columns; rejects with the API error so the dialog can show it. */
 export async function saveColumns(columns) {
-  const updated = await api.replaceColumns(get().board, columns);
-  set({ boards: get().boards.map((b) => (b.slug === updated.slug ? updated : b)) });
+  replaceBoard(await api.replaceColumns(get().board, columns));
   await reloadTasks();
 }
 
 export async function linkChannel(channel) {
-  const updated = await api.updateBoard(get().board, { channel });
-  set({ boards: get().boards.map((b) => (b.slug === updated.slug ? updated : b)) });
-  await selectChannel(updated.channel);
+  replaceBoard(await api.updateBoard(get().board, { channel }));
+  await reloadLinkedMessages();
 }
 
 export async function createTask(input) {
@@ -70,10 +83,15 @@ export async function openTask(key) {
   set({ task: await api.getTask(key) });
 }
 
+/** Saves a task from the modal and refreshes whichever view shows it. */
 export async function updateTask(key, patch) {
   const task = await api.updateTask(key, patch);
   set({ task });
-  if (task.board === get().board) await reloadTasks();
+  const s = get();
+  if (s.view === 'board' && task.board === s.board) await reloadTasks();
+  if (s.view === 'channel' && task.board === channelBoard()?.slug) {
+    set({ channelTasks: await api.listTasks(task.board) });
+  }
 }
 
 export function closeTask() {

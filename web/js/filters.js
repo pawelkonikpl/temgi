@@ -13,10 +13,9 @@ export const FILTERS = [
   { id: 'discussed', label: 'Linked in chat', test: (t, ctx) => ctx.discussed.has(t.key) },
 ];
 
-/** Context for filter tests: the user and the tasks discussed in the board's own channel. */
-export function filterContext(state, board) {
-  const linked = board?.channel && state.channel === board.channel;
-  return { user: state.user, discussed: linked ? discussedKeys(state.messages) : new Set() };
+/** Context for filter tests: the user and the tasks discussed in the board's linked channel. */
+export function filterContext(state) {
+  return { user: state.user, discussed: discussedKeys(state.linkedMessages) };
 }
 
 export function matchesQuery(task, query) {

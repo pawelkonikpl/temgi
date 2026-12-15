@@ -1,4 +1,4 @@
-/* App shell: top bar and the 232px | 1fr | 368px workbench from the mockup. */
+/* App shell: top bar and the 232px | 1fr workbench from the mockup. */
 .app { min-height: 100vh; display: flex; flex-direction: column; }
 
 .topbar {
@@ -39,7 +39,7 @@
 .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); flex: none; }
 
 .workbench { flex: 1; display: grid; grid-template-columns: 1fr; }
-@media (min-width: 1024px) { .workbench { grid-template-columns: 232px minmax(0, 1fr) 368px; } }
+@media (min-width: 1024px) { .workbench { grid-template-columns: 232px minmax(0, 1fr); } }
 
 .nav {
   background: var(--surface-low); border-right: 1px solid var(--border-subtle);
@@ -65,8 +65,6 @@
 
 .main { background: var(--surface); padding: var(--gutter-xl); display: flex; flex-direction: column; gap: var(--gutter-lg); min-width: 0; }
 
-.dock {
-  background: var(--surface-lowest); border-left: 1px solid var(--border-subtle);
-  display: flex; flex-direction: column; min-height: 0;
-}
-@media (min-width: 1024px) { .dock { position: sticky; top: 49px; height: calc(100vh - 49px); } }
+/* Channel view fills the pane edge to edge, with the composer pinned to the bottom. */
+.main.main-chat { padding: 0; gap: 0; }
+@media (min-width: 1024px) { .main.main-chat { height: calc(100vh - 49px); position: sticky; top: 49px; } }
