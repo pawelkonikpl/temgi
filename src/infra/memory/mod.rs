@@ -2,6 +2,8 @@
 
 mod call_rooms;
 mod presence;
+mod sessions;
 
 pub use call_rooms::MemoryCallRooms;
 pub use presence::MemoryPresence;
+pub use sessions::MemorySessions;

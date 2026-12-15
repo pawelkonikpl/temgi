@@ -20,7 +20,6 @@ use crate::service::Services;
 
 pub fn router(services: Services) -> Router {
     Router::new()
-        .route("/health", get(|| async { "ok" }))
         .route("/boards", get(boards::list).post(boards::create))
         .route("/boards/{slug}", get(boards::get).patch(boards::update))
         .route("/boards/{slug}/columns", put(boards::replace_columns))

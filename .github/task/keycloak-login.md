@@ -1,6 +1,6 @@
 # Logowanie przez Keycloak
 
-Status: draft
+Status: approved
 
 ## Cel
 Dziś autorem wiadomości, komentarza i uczestnikiem huddle'a jest dowolne imię wpisane w górnym pasku (i w polu `author` w body), więc każdy może pisać jako ktokolwiek, a REST, WebSocket i MCP są otwarte dla każdego. Przenoszę logowanie z `agent-factory` (Keycloak + serwerowy klient OIDC w modelu BFF, tokeny nie trafiają do przeglądarki, sesja w ciasteczku HttpOnly, nagłówek `X-CSRF`, weryfikacja JWT przez JWKS) do Temgi: bez zalogowania nic nie działa, a autor zawsze pochodzi z tożsamości zalogowanego użytkownika.

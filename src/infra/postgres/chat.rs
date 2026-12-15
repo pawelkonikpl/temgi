@@ -11,7 +11,7 @@ use crate::domain::{
 /// Message column list (alias `m`); a macro so queries stay `&'static str`.
 macro_rules! msg_columns {
     () => {
-        "m.id, m.channel_id, m.parent_id, m.author, m.body, m.created_at"
+        "m.id, m.channel_id, m.parent_id, m.author, m.author_id, m.body, m.created_at"
     };
 }
 
@@ -28,6 +28,7 @@ struct MessageRow {
     channel_id: Uuid,
     parent_id: Option<Uuid>,
     author: String,
+    author_id: Option<String>,
     body: String,
     created_at: DateTime<Utc>,
 }
@@ -57,6 +58,7 @@ impl From<MessageRow> for Message {
             channel_id: r.channel_id,
             parent_id: r.parent_id,
             author: r.author,
+            author_id: r.author_id,
             body: r.body,
             created_at: r.created_at,
         }
@@ -128,13 +130,14 @@ impl ChatRepo for PgChatRepo {
 
     async fn insert_message(&self, channel_id: Uuid, msg: &NewMessage) -> DomainResult<Message> {
         let row: MessageRow = sqlx::query_as(
-            "INSERT INTO messages AS m (id, channel_id, parent_id, author, body) \
-             VALUES ($1, $2, $3, $4, $5) RETURNING m.id, m.channel_id, m.parent_id, m.author, m.body, m.created_at",
+            "INSERT INTO messages AS m (id, channel_id, parent_id, author, author_id, body) \
+             VALUES ($1, $2, $3, $4, $5, $6) RETURNING m.id, m.channel_id, m.parent_id, m.author, m.author_id, m.body, m.created_at",
         )
         .bind(Uuid::new_v4())
         .bind(channel_id)
         .bind(msg.parent_id)
         .bind(msg.author.trim())
+        .bind(&msg.author_id)
         .bind(msg.body.trim())
         .fetch_one(&self.pool)
         .await

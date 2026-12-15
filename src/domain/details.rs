@@ -33,14 +33,19 @@ pub struct CriterionPatch {
 pub struct Comment {
     pub id: Uuid,
     pub author: String,
+    /// Keycloak `sub` of the author; `None` for comments written before login existed.
+    pub author_id: Option<String>,
     pub body: String,
     pub created_at: DateTime<Utc>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct NewComment {
-    #[serde(default)]
+    /// Set by the service from the signed-in user; never read from the request body.
+    #[serde(skip_deserializing)]
     pub author: String,
+    #[serde(skip_deserializing)]
+    pub author_id: Option<String>,
     #[serde(default)]
     pub body: String,
 }

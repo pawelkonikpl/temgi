@@ -11,8 +11,9 @@ async fn main() -> anyhow::Result<()> {
         mcp_allowed_hosts: config.mcp_allowed_hosts,
         web_dir: config.web_dir,
         ice_servers: config.ice_servers,
+        auth: config.auth,
     };
-    let app = build_app(pool, options);
+    let app = build_app(pool, options)?;
     let listener = tokio::net::TcpListener::bind(("0.0.0.0", config.port)).await?;
     tracing::info!(port = config.port, "temgi listening (REST + MCP at /mcp)");
     axum::serve(listener, app)

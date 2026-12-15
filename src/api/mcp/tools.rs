@@ -1,11 +1,15 @@
+use axum::http::request::Parts;
 use rmcp::{
-    ServerHandler, handler::server::wrapper::Parameters, schemars, schemars::JsonSchema, tool,
-    tool_handler, tool_router,
+    ServerHandler,
+    handler::server::{tool::Extension, wrapper::Parameters},
+    schemars,
+    schemars::JsonSchema,
+    tool, tool_handler, tool_router,
 };
 use serde::Deserialize;
 use uuid::Uuid;
 
-use crate::domain::{NewMessage, PinOutcome, TaskFilter};
+use crate::domain::{CurrentUser, NewMessage, PinOutcome, TaskFilter};
 use crate::service::{Services, render_boards, render_context, render_sprints};
 
 #[derive(Clone)]
@@ -45,8 +49,6 @@ pub struct TaskKeyArgs {
 pub struct PostMessageArgs {
     /// Channel name, e.g. backend.
     pub channel: String,
-    /// Display name of the author.
-    pub author: String,
     /// Message text.
     pub body: String,
     /// Root message id to reply in its thread; omit to start a new thread.
@@ -59,6 +61,15 @@ pub struct PinThreadArgs {
     pub task_key: String,
     /// Id of the thread's root message.
     pub message_id: String,
+}
+
+/// The user the auth guard put on the HTTP request that carried this tool call.
+fn signed_in(parts: &Parts) -> Result<CurrentUser, String> {
+    parts
+        .extensions
+        .get::<CurrentUser>()
+        .cloned()
+        .ok_or_else(|| "not authenticated".to_string())
 }
 
 fn parse_id(field: &str, raw: &str) -> Result<Uuid, String> {
@@ -151,26 +162,29 @@ impl TemgiMcp {
     }
 
     #[tool(
-        description = "Post a message to a channel, optionally as a reply in a thread. Returns the message id."
+        description = "Post a message to a channel as the signed-in user, optionally as a reply in a thread. Returns the message id."
     )]
     async fn post_message(
         &self,
+        Extension(parts): Extension<Parts>,
         Parameters(args): Parameters<PostMessageArgs>,
     ) -> Result<String, String> {
+        let user = signed_in(&parts)?;
         let parent_id = args
             .parent_id
             .as_deref()
             .map(|p| parse_id("parent_id", p))
             .transpose()?;
         let msg = NewMessage {
-            author: args.author,
+            author: String::new(),
+            author_id: None,
             body: args.body,
             parent_id,
         };
         let saved = self
             .services
             .chat
-            .post(&args.channel, msg)
+            .post(&args.channel, &user, msg)
             .await
             .map_err(|e| e.to_string())?;
         Ok(format!("Posted message {} in #{}", saved.id, args.channel))

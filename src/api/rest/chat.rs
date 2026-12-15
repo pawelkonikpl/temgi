@@ -1,5 +1,5 @@
 use axum::{
-    Json,
+    Extension, Json,
     extract::{Path, State},
     http::StatusCode,
 };
@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use uuid::Uuid;
 
 use super::error::ApiResult;
-use crate::domain::{Channel, Message, NewMessage, PinOutcome};
+use crate::domain::{Channel, CurrentUser, Message, NewMessage, PinOutcome};
 use crate::service::Services;
 
 #[derive(Deserialize)]
@@ -37,10 +37,14 @@ pub async fn list_channels(State(s): State<Services>) -> ApiResult<Json<Vec<Chan
 
 pub async fn post_message(
     State(s): State<Services>,
+    Extension(user): Extension<CurrentUser>,
     Path(name): Path<String>,
     Json(body): Json<NewMessage>,
 ) -> ApiResult<(StatusCode, Json<Message>)> {
-    Ok((StatusCode::CREATED, Json(s.chat.post(&name, body).await?)))
+    Ok((
+        StatusCode::CREATED,
+        Json(s.chat.post(&name, &user, body).await?),
+    ))
 }
 
 pub async fn list_messages(

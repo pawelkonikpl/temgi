@@ -3,8 +3,8 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::domain::{
-    Channel, ChatRepo, DomainError, DomainResult, Message, NewMessage, PinOutcome, TaskKey,
-    TaskRepo, validate_channel_name, validate_new_message,
+    Channel, ChatRepo, CurrentUser, DomainError, DomainResult, Message, NewMessage, PinOutcome,
+    TaskKey, TaskRepo, validate_channel_name, validate_new_message,
 };
 
 #[derive(Clone)]
@@ -27,7 +27,15 @@ impl ChatService {
         self.chat.list_channels().await
     }
 
-    pub async fn post(&self, channel: &str, msg: NewMessage) -> DomainResult<Message> {
+    /// Posts as `author`; whatever author the caller put in `msg` is replaced.
+    pub async fn post(
+        &self,
+        channel: &str,
+        author: &CurrentUser,
+        mut msg: NewMessage,
+    ) -> DomainResult<Message> {
+        msg.author = author.name.clone();
+        msg.author_id = Some(author.id.clone());
         validate_new_message(&msg)?;
         let channel = self.chat.channel_by_name(channel).await?;
         if let Some(parent_id) = msg.parent_id {
