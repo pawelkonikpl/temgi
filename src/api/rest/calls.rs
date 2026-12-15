@@ -1,0 +1,30 @@
+use axum::{
+    Json,
+    extract::{Path, State},
+};
+use serde_json::{Value, json};
+
+use super::error::ApiResult;
+use crate::domain::ActiveCall;
+use crate::service::Services;
+
+/// `GET /channels/{name}/call`: who is in the channel's huddle right now.
+pub async fn participants(
+    State(s): State<Services>,
+    Path(name): Path<String>,
+) -> ApiResult<Json<Value>> {
+    let participants = s.calls.participants(&name).await?;
+    Ok(Json(
+        json!({ "channel": name, "participants": participants }),
+    ))
+}
+
+/// `GET /calls`: channels with an active huddle.
+pub async fn active(State(s): State<Services>) -> Json<Vec<ActiveCall>> {
+    Json(s.calls.active())
+}
+
+/// `GET /call-config`: ICE servers in the shape `RTCPeerConnection` expects.
+pub async fn config(State(s): State<Services>) -> Json<Value> {
+    Json(json!({ "ice_servers": [{ "urls": s.calls.ice_servers() }] }))
+}

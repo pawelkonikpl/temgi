@@ -1,9 +1,11 @@
+use std::sync::Arc;
+
 use async_trait::async_trait;
 use uuid::Uuid;
 
 use super::{
-    Board, Channel, ColumnSpec, DomainResult, Message, NewBoard, NewMessage, NewTask, PinOutcome,
-    Task, TaskFilter, TaskKey, Thread,
+    ActiveCall, Board, Channel, ColumnSpec, DomainResult, MediaState, Message, NewBoard,
+    NewMessage, NewTask, Participant, PinOutcome, ServerMsg, Task, TaskFilter, TaskKey, Thread,
 };
 
 /// Storage contract for tasks. Inputs are already validated by the service layer.
@@ -54,4 +56,35 @@ pub trait BoardRepo: Send + Sync {
     /// new key adds one, missing key deletes one. Returns `Conflict` and changes nothing
     /// when a column to delete still holds tasks.
     async fn replace_columns(&self, board_id: Uuid, columns: &[ColumnSpec]) -> DomainResult<()>;
+}
+
+/// Delivers server messages to one connected participant. Sending to a
+/// participant who has already disconnected is a silent no-op.
+pub trait PeerOutbox: Send + Sync {
+    fn send(&self, msg: ServerMsg);
+}
+
+/// Registry of live call rooms, keyed by channel name. Rooms exist only while
+/// they have participants. All methods are atomic with respect to each other.
+pub trait CallRooms: Send + Sync {
+    /// Adds `peer` and returns the participants already in the room.
+    /// Returns `Conflict` and changes nothing when the room holds `MAX_PARTICIPANTS`.
+    fn join(
+        &self,
+        room: &str,
+        peer: Participant,
+        outbox: Arc<dyn PeerOutbox>,
+    ) -> DomainResult<Vec<Participant>>;
+    /// Removes the participant; the room disappears with its last participant.
+    fn leave(&self, room: &str, peer_id: Uuid);
+    /// Returns `NotFound` when `to` is not in the room.
+    fn send_to(&self, room: &str, to: Uuid, msg: ServerMsg) -> DomainResult<()>;
+    /// Sends to every participant of the room except `except`.
+    fn broadcast(&self, room: &str, except: Uuid, msg: ServerMsg);
+    /// Returns `NotFound` when the participant is not in the room.
+    fn set_state(&self, room: &str, peer_id: Uuid, state: MediaState) -> DomainResult<()>;
+    /// Participants in join order; empty when the room does not exist.
+    fn participants(&self, room: &str) -> Vec<Participant>;
+    /// Rooms with at least one participant, ordered by channel name.
+    fn active(&self) -> Vec<ActiveCall>;
 }

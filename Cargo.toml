@@ -6,7 +6,7 @@ edition = "2024"
 [dependencies]
 anyhow = "1.0.105"
 async-trait = "0.1.92"
-axum = "0.8"
+axum = { version = "0.8", features = ["ws"] }
 chrono = { version = "0.4.46", features = ["serde"] }
 rmcp = { version = "3", features = ["server", "macros", "transport-streamable-http-server"] }
 schemars = "1.2.3"

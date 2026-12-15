@@ -13,7 +13,7 @@ export function registerChannelAction(fn) {
 }
 
 export function renderChannel(root) {
-  subscribe(['view', 'channel', 'channelMissing', 'messages', 'channelTasks', 'user', 'boards'], (s) => {
+  subscribe(['view', 'channel', 'channelMissing', 'messages', 'channelTasks', 'user', 'boards', 'activeCalls'], (s) => {
     if (s.view !== 'channel') return;
     if (s.channelMissing) {
       mount(root, h('div', { class: 'empty-state' }, h('p', { class: 'body-md text-muted' }, `Channel #${s.channel} not found.`)));
