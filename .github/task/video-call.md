@@ -1,6 +1,6 @@
 # Widok rozmowy wideo (huddle)
 
-Status: draft
+Status: approved
 
 ## Cel
 Dodać do Temgi rozmowę wideo przypiętą do kanału ("huddle"), wyglądającą jak ekran "Video Call & Screen Sharing" z makiety rewizji 3: nagłówek rozmowy, scena z udostępnianym ekranem, pasek uczestników i dok z przyciskami. Rozmowa działa naprawdę (kamera, mikrofon, udostępnianie ekranu), a nie jako atrapa.

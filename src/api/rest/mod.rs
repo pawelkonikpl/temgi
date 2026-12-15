@@ -1,6 +1,8 @@
 //! REST API built on axum.
 
 mod boards;
+mod call_ws;
+mod calls;
 mod chat;
 mod error;
 mod tasks;
@@ -26,6 +28,10 @@ pub fn router(services: Services) -> Router {
             "/channels",
             get(chat::list_channels).post(chat::create_channel),
         )
+        .route("/channels/{name}/call", get(calls::participants))
+        .route("/channels/{name}/call/ws", get(call_ws::upgrade))
+        .route("/calls", get(calls::active))
+        .route("/call-config", get(calls::config))
         .route(
             "/channels/{name}/messages",
             get(chat::list_messages).post(chat::post_message),

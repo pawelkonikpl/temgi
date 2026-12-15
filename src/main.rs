@@ -1,4 +1,4 @@
-use temgi::{build_app, config::Config, infra::postgres};
+use temgi::{AppOptions, build_app, config::Config, infra::postgres};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -7,7 +7,12 @@ async fn main() -> anyhow::Result<()> {
         .init();
     let config = Config::from_env()?;
     let pool = postgres::connect(&config.database_url).await?;
-    let app = build_app(pool, config.mcp_allowed_hosts, &config.web_dir);
+    let options = AppOptions {
+        mcp_allowed_hosts: config.mcp_allowed_hosts,
+        web_dir: config.web_dir,
+        ice_servers: config.ice_servers,
+    };
+    let app = build_app(pool, options);
     let listener = tokio::net::TcpListener::bind(("0.0.0.0", config.port)).await?;
     tracing::info!(port = config.port, "temgi listening (REST + MCP at /mcp)");
     axum::serve(listener, app)

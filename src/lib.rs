@@ -12,17 +12,31 @@ use axum::Router;
 use sqlx::PgPool;
 use tower_http::services::ServeDir;
 
+use crate::infra::memory::MemoryCallRooms;
 use crate::infra::postgres::{PgBoardRepo, PgChatRepo, PgTaskRepo};
 use crate::service::Services;
 
+/// Everything `build_app` needs besides the database pool.
+pub struct AppOptions {
+    pub mcp_allowed_hosts: Vec<String>,
+    pub web_dir: String,
+    /// STUN/TURN URLs handed to browsers for calls.
+    pub ice_servers: Vec<String>,
+}
+
 /// Wires repositories, services, both API layers and the static web UI into one router.
-pub fn build_app(pool: PgPool, mcp_allowed_hosts: Vec<String>, web_dir: &str) -> Router {
+pub fn build_app(pool: PgPool, options: AppOptions) -> Router {
     let services = Services::new(
         Arc::new(PgTaskRepo::new(pool.clone())),
         Arc::new(PgChatRepo::new(pool.clone())),
         Arc::new(PgBoardRepo::new(pool)),
+        Arc::new(MemoryCallRooms::new()),
+        options.ice_servers,
     );
     api::rest::router(services.clone())
-        .nest_service("/mcp", api::mcp::service(services, mcp_allowed_hosts))
-        .fallback_service(ServeDir::new(web_dir))
+        .nest_service(
+            "/mcp",
+            api::mcp::service(services, options.mcp_allowed_hosts),
+        )
+        .fallback_service(ServeDir::new(options.web_dir))
 }
