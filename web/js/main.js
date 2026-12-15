@@ -8,11 +8,13 @@ import { renderCall } from './views/call.js';
 import { registerCallHooks } from './views/call-hooks.js';
 import { renderChannel } from './views/channel.js';
 import { renderNav } from './views/nav.js';
+import { registerSprintRow } from './views/sprint-select.js';
 import { renderTaskView } from './views/task-view.js';
 import { renderTopbar } from './views/topbar.js';
 
 const ROUTES = [
   { pattern: /^#\/boards\/([^/]+)$/, open: selectBoard },
+  { pattern: /^#\/boards\/([^/]+)\/sprints\/([^/]+)$/, open: selectBoard },
   { pattern: /^#\/channels\/([^/]+)\/call$/, open: openCall },
   { pattern: /^#\/channels\/([^/]+)$/, open: selectChannel },
   { pattern: /^#\/tasks\/([^/]+)$/, open: selectTask },
@@ -25,6 +27,7 @@ async function start() {
   renderNav(document.getElementById('nav'));
   renderBoard(main);
   registerCallHooks();
+  registerSprintRow();
   renderChannel(main);
   renderCall(main);
   renderTaskView(main);
@@ -36,11 +39,11 @@ async function start() {
   await route();
 }
 
-/** `#/boards/<slug>`, `#/channels/<name>`, `#/channels/<name>/call` or `#/tasks/<key>`; anything else falls back to the first board. */
+/** `#/boards/<slug>`, `#/boards/<slug>/sprints/<id>`, `#/channels/<name>`, `#/channels/<name>/call` or `#/tasks/<key>`; anything else falls back to the first board. */
 async function route() {
   for (const { pattern, open } of ROUTES) {
     const match = location.hash.match(pattern);
-    if (match) return open(decodeURIComponent(match[1]));
+    if (match) return open(...match.slice(1).map(decodeURIComponent));
   }
   const first = get().boards[0]?.slug;
   if (first) location.replace(`#/boards/${first}`);

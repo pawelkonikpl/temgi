@@ -6,6 +6,7 @@ mod calls;
 mod chat;
 mod details;
 mod error;
+mod sprints;
 mod tasks;
 
 use axum::{
@@ -21,6 +22,11 @@ pub fn router(services: Services) -> Router {
         .route("/boards", get(boards::list).post(boards::create))
         .route("/boards/{slug}", get(boards::get).patch(boards::update))
         .route("/boards/{slug}/columns", put(boards::replace_columns))
+        .route(
+            "/boards/{slug}/sprints",
+            get(sprints::list).post(sprints::create),
+        )
+        .route("/sprints/{id}", get(sprints::get).patch(sprints::update))
         .route("/tasks", get(tasks::list).post(tasks::create))
         .route("/tasks/{key}", get(tasks::get).patch(tasks::update))
         .route("/tasks/{key}/pins", post(chat::pin))

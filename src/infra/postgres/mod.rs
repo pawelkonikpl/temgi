@@ -3,6 +3,7 @@
 mod boards;
 mod chat;
 mod details;
+mod sprints;
 mod tasks;
 
 use sqlx::postgres::{PgPool, PgPoolOptions};
@@ -10,6 +11,7 @@ use sqlx::postgres::{PgPool, PgPoolOptions};
 pub use boards::PgBoardRepo;
 pub use chat::PgChatRepo;
 pub use details::PgTaskDetailsRepo;
+pub use sprints::PgSprintRepo;
 pub use tasks::PgTaskRepo;
 
 use crate::domain::DomainError;

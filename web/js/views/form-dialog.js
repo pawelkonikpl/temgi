@@ -2,7 +2,7 @@
 import { h } from '../dom.js';
 
 /**
- * fields: [{ name, label, type?: 'text'|'textarea'|'select', options?: [{value,label}],
+ * fields: [{ name, label, type?: 'text'|'textarea'|'select'|'date', options?: [{value,label}],
  *            value?, placeholder?, required?, hint? }]
  * onSubmit(values) -> Promise; resolves to close the dialog.
  */
@@ -46,7 +46,7 @@ function fieldInput(f) {
   }
   const tag = f.type === 'textarea' ? 'textarea' : 'input';
   return h(tag, {
-    class: 'input', name: f.name, type: tag === 'input' ? 'text' : null, value: f.value ?? '',
+    class: 'input', name: f.name, type: tag === 'input' ? (f.type ?? 'text') : null, value: f.value ?? '',
     placeholder: f.placeholder ?? '', required: f.required ?? false,
   });
 }

@@ -13,7 +13,9 @@ use sqlx::PgPool;
 use tower_http::services::ServeDir;
 
 use crate::infra::memory::MemoryCallRooms;
-use crate::infra::postgres::{PgBoardRepo, PgChatRepo, PgTaskDetailsRepo, PgTaskRepo};
+use crate::infra::postgres::{
+    PgBoardRepo, PgChatRepo, PgSprintRepo, PgTaskDetailsRepo, PgTaskRepo,
+};
 use crate::service::Services;
 
 /// Everything `build_app` needs besides the database pool.
@@ -30,7 +32,8 @@ pub fn build_app(pool: PgPool, options: AppOptions) -> Router {
         Arc::new(PgTaskRepo::new(pool.clone())),
         Arc::new(PgChatRepo::new(pool.clone())),
         Arc::new(PgBoardRepo::new(pool.clone())),
-        Arc::new(PgTaskDetailsRepo::new(pool)),
+        Arc::new(PgTaskDetailsRepo::new(pool.clone())),
+        Arc::new(PgSprintRepo::new(pool)),
         Arc::new(MemoryCallRooms::new()),
         options.ice_servers,
     );

@@ -2,27 +2,34 @@
 import { h, icon, mount } from '../dom.js';
 import { createTask, linkChannel, moveTask, openTask, saveColumns } from '../actions.js';
 import { FILTERS, filterContext, matchesQuery } from '../filters.js';
-import { activeBoard, get, set, subscribe } from '../store.js';
+import { activeBoard, activeSprint, get, set, subscribe } from '../store.js';
 import { toast } from '../toast.js';
 import { card } from './card.js';
 import { openColumnsDialog } from './columns-dialog.js';
 import { openFormDialog } from './form-dialog.js';
 import { openBoardForm } from './nav.js';
+import { sprintHeadText, sprintNotFound, sprintStateButton } from './sprint-header.js';
 
 export function renderBoard(root) {
-  subscribe(['view', 'boards', 'board', 'tasks', 'filter', 'user', 'query', 'linkedMessages'], (s) => {
+  subscribe(['view', 'boards', 'board', 'tasks', 'filter', 'user', 'query', 'linkedMessages', 'sprints', 'sprint', 'sprintMissing'], (s) => {
     if (s.view !== 'board') return;
     const board = activeBoard();
     if (!board) {
       mount(root, emptyState(s));
       return;
     }
+    if (s.sprintMissing) {
+      mount(root, sprintNotFound(board.slug));
+      return;
+    }
+    const sprint = activeSprint();
+    if (s.sprint && !sprint) return; // sprint list still loading
     const ctx = filterContext(s);
     const filters = FILTERS.filter((f) => f.id !== 'discussed' || board.channel);
     const active = filters.find((f) => f.id === s.filter) ?? filters[0];
     const visible = s.tasks.filter((t) => active.test(t, ctx) && matchesQuery(t, s.query));
     mount(root,
-      header(board, s.tasks),
+      header(board, s.tasks, sprint),
       chips(filters, active, s.tasks, ctx),
       columns(board, visible, ctx));
   });
@@ -35,15 +42,17 @@ function emptyState(s) {
     h('button', { class: 'btn btn-primary', type: 'button', onclick: () => openBoardForm(s.channels) }, 'Create board'));
 }
 
-function header(board, tasks) {
+/** Board title and counts, or the sprint's title and progress when a sprint is open. */
+function header(board, tasks, sprint) {
   return h('div', { class: 'board-head' },
-    h('div', { class: 'board-head-text' },
+    sprint ? sprintHeadText(board, sprint, tasks) : h('div', { class: 'board-head-text' },
       h('div', { class: 'board-title' },
         h('h1', { class: 'headline-lg' }, board.name),
         board.channel && h('span', { class: 'pill pill-soft' }, `Synced with #${board.channel}`)),
       h('p', { class: 'body-sm text-muted tabular' },
         `${tasks.length} ${tasks.length === 1 ? 'ticket' : 'tickets'} · ${board.columns.length} columns`)),
     h('div', { class: 'board-actions' },
+      sprint && sprintStateButton(sprint),
       h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => openChannelLink(board) }, icon('forum'), 'Link channel'),
       h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => openColumnsDialog(board.columns, saveColumns) },
         icon('view_week'), 'Configure columns'),

@@ -1,6 +1,6 @@
 use std::fmt::Write;
 
-use crate::domain::{Board, Comment, Criterion, Message, TaskContext, Thread};
+use crate::domain::{Board, Comment, Criterion, Message, Sprint, TaskContext, Thread};
 
 /// Renders a task context as Markdown meant to be read by an LLM.
 pub fn render_context(ctx: &TaskContext) -> String {
@@ -9,6 +9,13 @@ pub fn render_context(ctx: &TaskContext) -> String {
     let _ = writeln!(out, "# {} {}\n", t.key, t.title);
     let _ = writeln!(out, "- Board: {}", t.board);
     let _ = writeln!(out, "- Status: {} ({})", t.status_name, t.status);
+    if let Some(s) = &ctx.sprint {
+        let _ = writeln!(
+            out,
+            "- Sprint: {} ({}, {} to {})",
+            s.name, s.state, s.start_date, s.end_date
+        );
+    }
     let _ = writeln!(
         out,
         "- Assignee: {}",
@@ -95,4 +102,21 @@ fn render_comments(out: &mut String, comments: &[Comment]) {
         let _ = writeln!(out, "- **{}** ({time}): {}", c.author, c.body.trim());
     }
     out.push('\n');
+}
+
+/// One line per sprint, in the order the repository returns them.
+pub fn render_sprints(sprints: &[Sprint]) -> String {
+    if sprints.is_empty() {
+        return "No sprints.".into();
+    }
+    let lines: Vec<String> = sprints
+        .iter()
+        .map(|s| {
+            format!(
+                "- {} [{}] {} to {}, {} of {} tasks completed (id {})",
+                s.name, s.state, s.start_date, s.end_date, s.completed_count, s.task_count, s.id
+            )
+        })
+        .collect();
+    lines.join("\n")
 }

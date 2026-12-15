@@ -28,7 +28,8 @@ export const api = {
   updateBoard: (slug, patch) => request('PATCH', `/boards/${enc(slug)}`, patch),
   replaceColumns: (slug, columns) => request('PUT', `/boards/${enc(slug)}/columns`, columns),
 
-  listTasks: (board) => request('GET', `/tasks?board=${enc(board)}`),
+  /** Tasks of a board; only those of `sprint` (an id) when given. */
+  listTasks: (board, sprint) => request('GET', `/tasks?board=${enc(board)}${sprint ? `&sprint=${enc(sprint)}` : ''}`),
   getTask: (key) => request('GET', `/tasks/${enc(key)}`),
   createTask: (task) => request('POST', '/tasks', task),
   updateTask: (key, patch) => request('PATCH', `/tasks/${enc(key)}`, patch),
@@ -38,6 +39,10 @@ export const api = {
   updateCriterion: (key, id, patch) => request('PATCH', `/tasks/${enc(key)}/criteria/${enc(id)}`, patch),
   deleteCriterion: (key, id) => request('DELETE', `/tasks/${enc(key)}/criteria/${enc(id)}`),
   addComment: (key, comment) => request('POST', `/tasks/${enc(key)}/comments`, comment),
+
+  listSprints: (board) => request('GET', `/boards/${enc(board)}/sprints`),
+  createSprint: (board, sprint) => request('POST', `/boards/${enc(board)}/sprints`, sprint),
+  updateSprint: (id, patch) => request('PATCH', `/sprints/${enc(id)}`, patch),
 
   listChannels: () => request('GET', '/channels'),
   createChannel: (name) => request('POST', '/channels', { name }),

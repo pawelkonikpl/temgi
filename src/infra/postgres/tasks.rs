@@ -10,7 +10,7 @@ use crate::domain::{DomainError, DomainResult, NewTask, Task, TaskFilter, TaskKe
 macro_rules! select_tasks {
     () => {
         "SELECT t.id, t.number, t.title, t.description, b.slug AS board, c.key AS status, \
-         c.name AS status_name, t.assignee, t.created_at, t.updated_at \
+         c.name AS status_name, t.assignee, t.sprint_id, t.created_at, t.updated_at \
          FROM tasks t JOIN boards b ON b.id = t.board_id JOIN board_columns c ON c.id = t.column_id "
     };
 }
@@ -25,6 +25,7 @@ struct TaskRow {
     status: String,
     status_name: String,
     assignee: Option<String>,
+    sprint_id: Option<Uuid>,
     created_at: DateTime<Utc>,
     updated_at: DateTime<Utc>,
 }
@@ -40,10 +41,16 @@ impl From<TaskRow> for Task {
             status: r.status,
             status_name: r.status_name,
             assignee: r.assignee,
+            sprint: r.sprint_id,
             created_at: r.created_at,
             updated_at: r.updated_at,
         }
     }
+}
+
+/// `NewTask.sprint` is resolved and checked by the service; blank means none.
+fn sprint_id(raw: Option<&str>) -> Option<Uuid> {
+    raw.and_then(|s| s.parse().ok())
 }
 
 pub struct PgTaskRepo {
@@ -72,8 +79,8 @@ impl PgTaskRepo {
 #[async_trait]
 impl TaskRepo for PgTaskRepo {
     async fn create(&self, task: &NewTask) -> DomainResult<Task> {
-        let sql = "INSERT INTO tasks (id, title, description, assignee, board_id, column_id) \
-                   SELECT $1, $2, $3, $4, c.board_id, c.id FROM board_columns c \
+        let sql = "INSERT INTO tasks (id, title, description, assignee, board_id, column_id, sprint_id) \
+                   SELECT $1, $2, $3, $4, c.board_id, c.id, $7 FROM board_columns c \
                    JOIN boards b ON b.id = c.board_id WHERE b.slug = $5 AND c.key = $6 \
                    RETURNING number";
         let query = sqlx::query_scalar(sql)
@@ -82,7 +89,8 @@ impl TaskRepo for PgTaskRepo {
             .bind(&task.description)
             .bind(&task.assignee)
             .bind(&task.board)
-            .bind(task.status.as_deref().unwrap_or_default());
+            .bind(task.status.as_deref().unwrap_or_default())
+            .bind(sprint_id(task.sprint.as_deref()));
         self.write_returning_number(query).await
     }
 
@@ -90,11 +98,13 @@ impl TaskRepo for PgTaskRepo {
         let sql = concat!(
             select_tasks!(),
             "WHERE ($1::text IS NULL OR b.slug = $1) AND ($2::text IS NULL OR c.key = $2) ",
+            "AND ($3::uuid IS NULL OR t.sprint_id = $3) ",
             "ORDER BY t.number"
         );
         let rows: Vec<TaskRow> = sqlx::query_as(sql)
             .bind(&filter.board)
             .bind(&filter.status)
+            .bind(filter.sprint)
             .fetch_all(&self.pool)
             .await
             .map_err(internal)?;
@@ -114,7 +124,7 @@ impl TaskRepo for PgTaskRepo {
 
     async fn update(&self, task: &Task) -> DomainResult<Task> {
         let sql = "UPDATE tasks t SET title = $2, description = $3, assignee = $4, \
-                   updated_at = $5, column_id = c.id FROM board_columns c \
+                   updated_at = $5, column_id = c.id, sprint_id = $7 FROM board_columns c \
                    WHERE t.id = $1 AND c.board_id = t.board_id AND c.key = $6 \
                    RETURNING t.number";
         let query = sqlx::query_scalar(sql)
@@ -123,7 +133,8 @@ impl TaskRepo for PgTaskRepo {
             .bind(&task.description)
             .bind(&task.assignee)
             .bind(task.updated_at)
-            .bind(&task.status);
+            .bind(&task.status)
+            .bind(task.sprint);
         self.write_returning_number(query).await
     }
 }

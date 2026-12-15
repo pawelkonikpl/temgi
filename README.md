@@ -60,7 +60,7 @@ cargo run                        # migrations run on start; edit web/ and just r
 ```
 
 Smoke checks against a fresh database live in `scripts/` (`smoke-rest.sh`, then `smoke-mcp.sh`
-and `smoke-details.sh`).
+`smoke-details.sh` and `smoke-sprints.sh`).
 
 ## Architecture
 
@@ -112,13 +112,12 @@ Contributions of any size are welcome: code, design, docs, bug reports or ideas.
 | Area | Idea | Where to start |
 |---|---|---|
 | Tests | Turn the `scripts/smoke-*.sh` checks into `cargo test` integration tests; there are no Rust tests yet | `src/domain/validate*.rs` is pure and easy to unit-test |
-| Tickets | Priority and story points on tickets | `migrations/`, `src/domain/model.rs`, `web/js/views/task-details-card.js` |
+| Tickets | Priority and story points on tickets (sprint progress counts tickets today) | `migrations/`, `src/domain/model.rs`, `web/js/views/task-details-card.js` |
 | Huddles | TURN server support so calls work behind strict NATs | `ICE_SERVERS`, `src/api/rest/calls.rs`, `docker-compose.yml` |
 | Dev experience | CI workflow: `cargo fmt --check`, `cargo clippy`, build, smoke scripts against Postgres | `.github/workflows/` (does not exist yet) |
 
 ### Roadmap
 
-- **Sprints** (in progress)
 - **Users and authentication**: today the name typed in the top bar is the author
 - **Huddle transcripts** attached to the ticket context, so the MCP server can read decisions made in calls
 - **TURN server** and an SFU for huddles larger than 6
@@ -146,7 +145,7 @@ Environment variables (see `.env.example`):
 
 Streamable HTTP endpoint: `http://localhost:3000/mcp`
 
-Tools: `list_boards`, `list_tasks(board?, status?)`, `get_task_context`, `post_message`, `pin_thread`.
+Tools: `list_boards`, `list_sprints(board)`, `list_tasks(board?, status?, sprint?)`, `get_task_context`, `post_message`, `pin_thread`.
 If clients reach the server by a host name other than localhost, add it to `MCP_ALLOWED_HOSTS`.
 
 ### REST
@@ -157,8 +156,10 @@ If clients reach the server by a host name other than localhost, add it to `MCP_
 | POST / GET | `/boards` | `{slug, name, channel?, columns: [{key, name}]}` |
 | GET / PATCH | `/boards/{slug}` | `{name?, channel?}` (`channel: ""` unlinks) |
 | PUT | `/boards/{slug}/columns` | `[{key, name}, …]` – full list, left to right |
-| POST / GET | `/tasks` (`?board=&status=`; `status` needs `board`) | `{board, title, description?, assignee?, status?}` |
-| GET / PATCH | `/tasks/{key}` | `{title?, description?, status?, assignee?}` |
+| POST / GET | `/boards/{slug}/sprints` | `{name, start_date, end_date, state?}` (dates `YYYY-MM-DD`) |
+| GET / PATCH | `/sprints/{id}` | `{name?, start_date?, end_date?, state?}` |
+| POST / GET | `/tasks` (`?board=&status=&sprint=`; `status` and `sprint` need `board`) | `{board, title, description?, assignee?, status?, sprint?}` |
+| GET / PATCH | `/tasks/{key}` | `{title?, description?, status?, assignee?, sprint?}` (`sprint: ""` removes) |
 | GET / POST | `/tasks/{key}/criteria` | `{text}` – acceptance criteria, max 50 per task |
 | PATCH / DELETE | `/tasks/{key}/criteria/{id}` | `{text?, done?}` |
 | GET / POST | `/tasks/{key}/comments` | `{author, body}` |
@@ -179,13 +180,23 @@ column that still holds tasks cannot be removed (409). A task's `status` is a co
 board; a new task without `status` lands in the first column. Migration `0002` moves existing tasks
 to a seeded `default` board whose columns mirror the old statuses; it is ordinary, editable data.
 
+#### Sprints
+
+A sprint belongs to a board and has a name, start and end dates and a state: `planned` (default),
+`active` or `closed`. A board has at most one active sprint (a second one gives 409). A task can be
+in one sprint of its own board; closed sprints accept no new tasks. A sprint's `completed_count`
+counts its tasks in the board's last column, so "done" follows the column order, not a name.
+Smoke check: `scripts/smoke-sprints.sh` (creates its own boards).
+
 ### Web UI routes
 
 Two panes: channels and boards on the left, and in the center a board (`#/boards/{slug}`:
 drag-and-drop between its columns, "Configure columns" edits them), a channel
-(`#/channels/{name}`: messages with inline ticket previews and a composer), a ticket
+(`#/channels/{name}`: messages with inline ticket previews and a composer), a sprint
+(`#/boards/{slug}/sprints/{id}`: the board's columns with only that sprint's tickets, its dates,
+progress and Start / Close sprint; the left rail lists the open board's sprints), a ticket
 (`#/tasks/{key}`: description, acceptance criteria, pinned threads as linked work, comments, and a
-Details card whose status select lists the board's columns) or a huddle (`#/channels/{name}/call`).
+Details card with status and sprint selects) or a huddle (`#/channels/{name}/call`).
 There is no login: the name typed in the top bar is used as message author.
 
 ### Huddles (video calls)

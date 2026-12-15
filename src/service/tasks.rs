@@ -2,20 +2,30 @@ use std::sync::Arc;
 
 use chrono::Utc;
 
+use super::sprints::{assignable_sprint, check_sprint_filter};
 use crate::domain::{
-    Board, BoardRepo, DomainError, DomainResult, NewTask, Task, TaskFilter, TaskKey, TaskPatch,
-    TaskRepo, validate_new_task, validate_patch,
+    Board, BoardRepo, DomainError, DomainResult, NewTask, SprintRepo, Task, TaskFilter, TaskKey,
+    TaskPatch, TaskRepo, validate_new_task, validate_patch,
 };
 
 #[derive(Clone)]
 pub struct TaskService {
     repo: Arc<dyn TaskRepo>,
     boards: Arc<dyn BoardRepo>,
+    sprints: Arc<dyn SprintRepo>,
 }
 
 impl TaskService {
-    pub fn new(repo: Arc<dyn TaskRepo>, boards: Arc<dyn BoardRepo>) -> Self {
-        Self { repo, boards }
+    pub fn new(
+        repo: Arc<dyn TaskRepo>,
+        boards: Arc<dyn BoardRepo>,
+        sprints: Arc<dyn SprintRepo>,
+    ) -> Self {
+        Self {
+            repo,
+            boards,
+            sprints,
+        }
     }
 
     pub async fn create(&self, mut task: NewTask) -> DomainResult<Task> {
@@ -29,6 +39,10 @@ impl TaskService {
             None => first_column(&board)?,
         };
         check_status(&board, &status)?;
+        let sprint = task.sprint.take().unwrap_or_default();
+        task.sprint = assignable_sprint(self.sprints.as_ref(), &board.slug, &sprint)
+            .await?
+            .map(|id| id.to_string());
         task.board = board.slug;
         task.status = Some(status);
         task.title = task.title.trim().to_string();
@@ -51,6 +65,9 @@ impl TaskService {
             }
             (None, None) => {}
         }
+        if let Some(sprint) = filter.sprint {
+            check_sprint_filter(self.sprints.as_ref(), filter.board.as_deref(), sprint).await?;
+        }
         self.repo.list(&filter).await
     }
 
@@ -70,6 +87,9 @@ impl TaskService {
         if let Some(status) = patch.status {
             check_status(&self.boards.get(&task.board).await?, &status)?;
             task.status = status;
+        }
+        if let Some(sprint) = patch.sprint {
+            task.sprint = assignable_sprint(self.sprints.as_ref(), &task.board, &sprint).await?;
         }
         if let Some(assignee) = patch.assignee {
             task.assignee = Some(assignee).filter(|a| !a.trim().is_empty());
