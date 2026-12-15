@@ -26,6 +26,10 @@ pub async fn list(
     Ok(Json(s.sprints.list(&slug).await?))
 }
 
+pub async fn list_all(State(s): State<Services>) -> ApiResult<Json<Vec<Sprint>>> {
+    Ok(Json(s.sprints.list_all().await?))
+}
+
 pub async fn get(State(s): State<Services>, Path(id): Path<String>) -> ApiResult<Json<Sprint>> {
     Ok(Json(s.sprints.get(&id).await?))
 }

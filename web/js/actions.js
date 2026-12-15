@@ -3,8 +3,8 @@ import { api } from './api.js';
 import { activeBoard, channelBoard, get, set } from './store.js';
 
 export async function loadNav() {
-  const [boards, channels] = await Promise.all([api.listBoards(), api.listChannels()]);
-  set({ boards, channels });
+  const [boards, channels, sprints] = await Promise.all([api.listBoards(), api.listChannels(), api.listAllSprints()]);
+  set({ boards, channels, sprints });
 }
 
 /**
@@ -13,14 +13,13 @@ export async function loadNav() {
  */
 export async function selectBoard(slug, sprint = null) {
   const exists = get().boards.some((b) => b.slug === slug);
-  const sameBoard = exists && get().board === slug;
   set({
     view: 'board', board: exists ? slug : null, sprint, sprintMissing: false,
-    sprints: sameBoard ? get().sprints : [], tasks: [], linkedMessages: [],
+    tasks: [], linkedMessages: [],
   });
   if (!exists) return;
   await reloadSprints();
-  if (sprint && !get().sprints.some((s) => s.id === sprint)) {
+  if (sprint && !get().sprints.some((s) => s.id === sprint && s.board === slug)) {
     set({ sprintMissing: true });
     return;
   }
@@ -32,9 +31,9 @@ export async function reloadTasks() {
   set({ tasks: board ? await api.listTasks(board, sprint) : [] });
 }
 
+/** Sprints of every board: the left rail lists them all, whichever board is open. */
 export async function reloadSprints() {
-  const { board } = get();
-  set({ sprints: board ? await api.listSprints(board) : [] });
+  set({ sprints: await api.listAllSprints() });
 }
 
 async function reloadLinkedMessages() {

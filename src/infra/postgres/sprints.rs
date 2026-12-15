@@ -20,11 +20,12 @@ macro_rules! select_sprints {
     };
 }
 
-/// Active first, then planned by start date, then closed by end date (newest first).
+/// Grouped by board (creation order); within a board active first, then planned by
+/// start date, then closed by end date (newest first).
 macro_rules! order_sprints {
     () => {
-        "GROUP BY s.id, b.slug \
-         ORDER BY CASE s.state WHEN 'active' THEN 0 WHEN 'planned' THEN 1 ELSE 2 END, \
+        "GROUP BY s.id, b.slug, b.created_at, b.id \
+         ORDER BY b.created_at, b.id, CASE s.state WHEN 'active' THEN 0 WHEN 'planned' THEN 1 ELSE 2 END, \
          CASE WHEN s.state = 'planned' THEN s.start_date END ASC, \
          CASE WHEN s.state = 'closed' THEN s.end_date END DESC, s.created_at"
     };
@@ -100,10 +101,10 @@ impl SprintRepo for PgSprintRepo {
         self.get(id).await
     }
 
-    async fn list(&self, board_id: Uuid) -> DomainResult<Vec<Sprint>> {
+    async fn list(&self, board_id: Option<Uuid>) -> DomainResult<Vec<Sprint>> {
         let sql = concat!(
             select_sprints!(),
-            "WHERE s.board_id = $1 ",
+            "WHERE ($1::uuid IS NULL OR s.board_id = $1) ",
             order_sprints!()
         );
         let rows: Vec<SprintRow> = sqlx::query_as(sql)

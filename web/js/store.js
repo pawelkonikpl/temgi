@@ -6,7 +6,7 @@ const state = {
   channels: [],
   view: 'board',      // 'board' | 'channel' | 'call' | 'task': what the center pane shows
   board: null,        // slug of the active board
-  sprints: [],        // sprints of the active board, in API order (active, planned, closed)
+  sprints: [],        // sprints of every board, grouped by board (see GET /sprints)
   sprint: null,       // id of the open sprint; null shows the whole board
   sprintMissing: false,
   tasks: [],          // tasks of the active board (only the open sprint's when one is open)

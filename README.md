@@ -156,6 +156,7 @@ If clients reach the server by a host name other than localhost, add it to `MCP_
 | POST / GET | `/boards` | `{slug, name, channel?, columns: [{key, name}]}` |
 | GET / PATCH | `/boards/{slug}` | `{name?, channel?}` (`channel: ""` unlinks) |
 | PUT | `/boards/{slug}/columns` | `[{key, name}, …]` – full list, left to right |
+| GET | `/sprints` | sprints of every board, grouped by board |
 | POST / GET | `/boards/{slug}/sprints` | `{name, start_date, end_date, state?}` (dates `YYYY-MM-DD`) |
 | GET / PATCH | `/sprints/{id}` | `{name?, start_date?, end_date?, state?}` |
 | POST / GET | `/tasks` (`?board=&status=&sprint=`; `status` and `sprint` need `board`) | `{board, title, description?, assignee?, status?, sprint?}` |
@@ -194,7 +195,7 @@ Two panes: channels and boards on the left, and in the center a board (`#/boards
 drag-and-drop between its columns, "Configure columns" edits them), a channel
 (`#/channels/{name}`: messages with inline ticket previews and a composer), a sprint
 (`#/boards/{slug}/sprints/{id}`: the board's columns with only that sprint's tickets, its dates,
-progress and Start / Close sprint; the left rail lists the open board's sprints), a ticket
+progress and Start / Close sprint; the left rail lists the sprints of every board, grouped by board), a ticket
 (`#/tasks/{key}`: description, acceptance criteria, pinned threads as linked work, comments, and a
 Details card with status and sprint selects) or a huddle (`#/channels/{name}/call`).
 There is no login: the name typed in the top bar is used as message author.

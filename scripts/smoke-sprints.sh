@@ -1,5 +1,5 @@
 #!/bin/bash
-# Smoke check of the sprint criteria S1-S16 (.github/task/sprints.md). Creates its own boards; run on any database.
+# Smoke check of the sprint criteria S1-S16, S24, S28 (.github/task/sprints.md). Creates its own boards; run on any database.
 B=localhost:3000; c(){ local m=$1 u=$2 d=$3; if [ -n "$d" ]; then curl -s -o /tmp/r -w '%{http_code}' -X $m -H 'content-type: application/json' -d "$d" $B$u; else curl -s -o /tmp/r -w '%{http_code}' -X $m $B$u; fi; }
 chk(){ echo "#$1 $2 -> got $3 $(head -c 140 /tmp/r)"; }
 n=$RANDOM; A=spr-a-$n; Z=spr-z-$n
@@ -35,6 +35,7 @@ c GET /sprints/$S31 >/dev/null; echo "#S14a 3/1 -> $(jq -c '[.task_count,.comple
 c PUT /boards/$A/columns '[{"key":"todo","name":"To Do"},{"key":"doing","name":"Doing"},{"key":"fin","name":"Finished"},{"key":"shipped","name":"Shipped"}]' >/dev/null
 c GET /sprints/$S31 >/dev/null; echo "#S14b 3/0 -> $(jq -c '[.task_count,.completed_count]' /tmp/r)"
 chk S15 "200 active, planned, closed" "$(c GET /boards/$A/sprints)"; jq -c '[.[]|.name+":"+.state]' /tmp/r
+chk S28 "200 sprints of $A and $Z" "$(c GET /sprints)"; jq -c --arg a $A --arg z $Z '[.[]|select(.board==$a or .board==$z)|.board+":"+.name]' /tmp/r
 # S24: MCP list_sprints and list_tasks with a sprint.
 U=http://localhost:3000/mcp
 H=(-H 'content-type: application/json' -H 'accept: application/json, text/event-stream')

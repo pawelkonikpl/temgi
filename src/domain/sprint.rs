@@ -99,9 +99,10 @@ pub struct SprintDraft {
 #[async_trait]
 pub trait SprintRepo: Send + Sync {
     async fn create(&self, board_id: Uuid, sprint: &SprintDraft) -> DomainResult<Sprint>;
-    /// Sprints of a board: active first, then planned by start date ascending,
-    /// then closed by end date descending.
-    async fn list(&self, board_id: Uuid) -> DomainResult<Vec<Sprint>>;
+    /// Sprints of one board, or of every board when `None` (grouped by board in board
+    /// creation order). Within a board: active first, then planned by start date
+    /// ascending, then closed by end date descending.
+    async fn list(&self, board_id: Option<Uuid>) -> DomainResult<Vec<Sprint>>;
     /// Returns `NotFound` when no sprint has this id.
     async fn get(&self, id: Uuid) -> DomainResult<Sprint>;
     /// Persists name, dates and state. Returns `Conflict` and changes nothing

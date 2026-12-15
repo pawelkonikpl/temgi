@@ -26,7 +26,12 @@ impl SprintService {
 
     pub async fn list(&self, board: &str) -> DomainResult<Vec<Sprint>> {
         let board = self.boards.get(board).await?;
-        self.sprints.list(board.id).await
+        self.sprints.list(Some(board.id)).await
+    }
+
+    /// Sprints of every board, grouped by board.
+    pub async fn list_all(&self) -> DomainResult<Vec<Sprint>> {
+        self.sprints.list(None).await
     }
 
     pub async fn get(&self, id: &str) -> DomainResult<Sprint> {
