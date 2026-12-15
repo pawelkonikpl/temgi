@@ -5,6 +5,13 @@ import { channelBoard, subscribe } from '../store.js';
 import { composer } from './composer.js';
 import { message } from './message.js';
 
+/** Extra header buttons, e.g. a huddle button: fn(state, channelName) -> Node | null. */
+const headerActions = [];
+
+export function registerChannelAction(fn) {
+  headerActions.push(fn);
+}
+
 export function renderChannel(root) {
   subscribe(['view', 'channel', 'channelMissing', 'messages', 'channelTasks', 'user', 'boards'], (s) => {
     if (s.view !== 'channel') return;
@@ -35,7 +42,9 @@ function header(s, board, threads) {
           h('h1', { class: 'headline-md' }, `#${s.channel}`),
           h('span', { class: 'pill pill-soft' }, 'Channel')),
         h('p', { class: 'body-sm text-muted tabular' }, `${s.messages.length} messages · ${threads} threads`))),
-    board && h('a', { class: 'btn btn-secondary', href: `#/boards/${board.slug}` }, 'Open board'));
+    h('div', { class: 'chat-head-actions' },
+      board && h('a', { class: 'btn btn-secondary', href: `#/boards/${board.slug}` }, 'Open board'),
+      headerActions.map((fn) => fn(s, s.channel))));
 }
 
 /** "Active on <board>: TEM-1 · TEM-2" for tasks of the linked board mentioned in this channel. */

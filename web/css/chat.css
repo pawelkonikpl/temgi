@@ -5,6 +5,7 @@
   padding: var(--gutter-lg) var(--gutter-xl); display: flex; align-items: center; justify-content: space-between; gap: var(--gutter-md);
 }
 .chat-head-title { display: flex; align-items: center; gap: var(--gutter-md); min-width: 0; }
+.chat-head-actions { display: flex; align-items: center; gap: var(--gutter-sm); }
 .chat-head-title > div { display: flex; flex-direction: column; gap: 2px; }
 .hash-avatar { background: var(--surface-container); color: var(--primary); font: 500 15px/1 var(--font-mono); }
 .btn { text-decoration: none; }
