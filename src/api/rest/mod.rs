@@ -4,6 +4,7 @@ mod boards;
 mod call_ws;
 mod calls;
 mod chat;
+mod details;
 mod error;
 mod tasks;
 
@@ -24,6 +25,18 @@ pub fn router(services: Services) -> Router {
         .route("/tasks/{key}", get(tasks::get).patch(tasks::update))
         .route("/tasks/{key}/pins", post(chat::pin))
         .route("/tasks/{key}/context", get(tasks::context))
+        .route(
+            "/tasks/{key}/criteria",
+            get(details::list_criteria).post(details::add_criterion),
+        )
+        .route(
+            "/tasks/{key}/criteria/{id}",
+            axum::routing::patch(details::update_criterion).delete(details::delete_criterion),
+        )
+        .route(
+            "/tasks/{key}/comments",
+            get(details::list_comments).post(details::add_comment),
+        )
         .route(
             "/channels",
             get(chat::list_channels).post(chat::create_channel),

@@ -1,6 +1,6 @@
 use std::fmt::Write;
 
-use crate::domain::{Board, Message, TaskContext, Thread};
+use crate::domain::{Board, Comment, Criterion, Message, TaskContext, Thread};
 
 /// Renders a task context as Markdown meant to be read by an LLM.
 pub fn render_context(ctx: &TaskContext) -> String {
@@ -18,6 +18,8 @@ pub fn render_context(ctx: &TaskContext) -> String {
     if !t.description.trim().is_empty() {
         let _ = writeln!(out, "## Description\n\n{}\n", t.description.trim());
     }
+    render_criteria(&mut out, &ctx.criteria);
+    render_comments(&mut out, &ctx.comments);
     out.push_str("## Pinned threads\n\n");
     if ctx.threads.is_empty() {
         out.push_str("No pinned threads.\n");
@@ -64,4 +66,33 @@ pub fn render_boards(boards: &[Board]) -> String {
         out.push('\n');
     }
     out
+}
+
+fn render_criteria(out: &mut String, criteria: &[Criterion]) {
+    if criteria.is_empty() {
+        return;
+    }
+    let done = criteria.iter().filter(|c| c.done).count();
+    let _ = writeln!(
+        out,
+        "## Acceptance criteria ({done} of {} done)\n",
+        criteria.len()
+    );
+    for c in criteria {
+        let mark = if c.done { "x" } else { " " };
+        let _ = writeln!(out, "- [{mark}] {}", c.text);
+    }
+    out.push('\n');
+}
+
+fn render_comments(out: &mut String, comments: &[Comment]) {
+    if comments.is_empty() {
+        return;
+    }
+    out.push_str("## Comments\n\n");
+    for c in comments {
+        let time = c.created_at.format("%Y-%m-%d %H:%M");
+        let _ = writeln!(out, "- **{}** ({time}): {}", c.author, c.body.trim());
+    }
+    out.push('\n');
 }

@@ -10,7 +10,7 @@ export async function loadNav() {
 /** Opens a board in the center pane, with the messages of its linked channel for chat badges. */
 export async function selectBoard(slug) {
   const exists = get().boards.some((b) => b.slug === slug);
-  set({ view: 'board', board: exists ? slug : null, tasks: [], linkedMessages: [], task: null });
+  set({ view: 'board', board: exists ? slug : null, tasks: [], linkedMessages: [] });
   if (!exists) return;
   await Promise.all([reloadTasks(), reloadLinkedMessages()]);
 }
@@ -28,7 +28,7 @@ async function reloadLinkedMessages() {
 /** Opens a channel in the center pane, with the tasks of the board linked to it. */
 export async function selectChannel(name) {
   const exists = get().channels.some((c) => c.name === name);
-  set({ view: 'channel', channel: name, channelMissing: !exists, messages: [], channelTasks: [], task: null });
+  set({ view: 'channel', channel: name, channelMissing: !exists, messages: [], channelTasks: [] });
   if (!exists) return;
   const board = channelBoard();
   const [messages, channelTasks] = await Promise.all([
@@ -79,23 +79,53 @@ export async function moveTask(key, status) {
   }
 }
 
-export async function openTask(key) {
-  set({ task: await api.getTask(key) });
+/** Navigates to the task view; the router then calls `selectTask`. */
+export function openTask(key) {
+  location.hash = `#/tasks/${key}`;
 }
 
-/** Saves a task from the modal and refreshes whichever view shows it. */
-export async function updateTask(key, patch) {
-  const task = await api.updateTask(key, patch);
-  set({ task });
-  const s = get();
-  if (s.view === 'board' && task.board === s.board) await reloadTasks();
-  if (s.view === 'channel' && task.board === channelBoard()?.slug) {
-    set({ channelTasks: await api.listTasks(task.board) });
+/** Route handler for `#/tasks/<key>`. */
+export async function selectTask(key) {
+  set({ view: 'task', taskKey: key, taskContext: null, taskMissing: false });
+  try {
+    await reloadTaskContext();
+  } catch (err) {
+    if (err.status !== 404) throw err;
+    set({ taskMissing: true });
   }
 }
 
-export function closeTask() {
-  set({ task: null });
+async function reloadTaskContext() {
+  const key = get().taskKey;
+  const context = await api.getTaskContext(key);
+  if (get().taskKey === key) set({ taskContext: context });
+}
+
+/** Saves task fields from the task view (status, assignee). */
+export async function updateTask(key, patch) {
+  await api.updateTask(key, patch);
+  await reloadTaskContext();
+}
+
+export async function addCriterion(text) {
+  await api.addCriterion(get().taskKey, text);
+  await reloadTaskContext();
+}
+
+export async function setCriterionDone(id, done) {
+  await api.updateCriterion(get().taskKey, id, { done });
+  await reloadTaskContext();
+}
+
+export async function deleteCriterion(id) {
+  await api.deleteCriterion(get().taskKey, id);
+  await reloadTaskContext();
+}
+
+export async function addComment(body) {
+  const { taskKey, user } = get();
+  await api.addComment(taskKey, { author: user, body });
+  await reloadTaskContext();
 }
 
 export async function postMessage(body) {

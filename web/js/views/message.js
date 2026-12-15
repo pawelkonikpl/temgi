@@ -1,7 +1,6 @@
 // One chat message, with clickable task keys and inline previews of known tasks (mockup "card-action").
 import { h, icon, initials, taskKeys } from '../dom.js';
 import { openTask } from '../actions.js';
-import { toast } from '../toast.js';
 
 const TASK_KEY = /\b(TEM-\d+)\b/g;
 
@@ -33,14 +32,14 @@ function preview(task) {
 }
 
 /** Splits text into plain parts and clickable task keys. */
-function linkTaskKeys(text) {
+export function linkTaskKeys(text) {
   return text.split(TASK_KEY).map((part, i) => (i % 2 === 1
     ? h('button', { class: 'task-ref mono-sm', type: 'button', onclick: () => open(part) }, part)
     : part));
 }
 
 function open(key) {
-  openTask(key).catch((e) => toast(e.message, { error: true }));
+  openTask(key);
 }
 
 function formatTime(iso) {

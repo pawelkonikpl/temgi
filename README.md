@@ -12,6 +12,7 @@ are data in the database, configured through the API or the web UI, not code.
 docker compose up --build        # Postgres 16 + app on http://localhost:3000
 curl localhost:3000/health       # -> ok
 open http://localhost:3000/      # web UI
+./scripts/seed-demo.sh           # optional: demo channel #general with a conversation and tickets
 ```
 
 Locally without the app container: `docker compose up -d db`, copy `.env.example` to `.env`, then `cargo run`.
@@ -36,6 +37,9 @@ If clients reach the server by a host name other than localhost, add it to `MCP_
 | PUT | `/boards/{slug}/columns` | `[{key, name}, …]` – full list, left to right |
 | POST / GET | `/tasks` (`?board=&status=`; `status` needs `board`) | `{board, title, description?, assignee?, status?}` |
 | GET / PATCH | `/tasks/{key}` | `{title?, description?, status?, assignee?}` |
+| GET / POST | `/tasks/{key}/criteria` | `{text}` – acceptance criteria, max 50 per task |
+| PATCH / DELETE | `/tasks/{key}/criteria/{id}` | `{text?, done?}` |
+| GET / POST | `/tasks/{key}/comments` | `{author, body}` |
 | POST | `/tasks/{key}/pins` | `{message_id}` |
 | GET | `/tasks/{key}/context` | |
 | POST / GET | `/channels` | `{name}` |
@@ -60,7 +64,9 @@ Static files in `web/` (plain ES modules + CSS, no build step), served by the sa
 from `WEB_DIR` (default `web`). Two panes after the reference mockup: channels and boards on the
 left, and in the center either a board (`#/boards/{slug}`: drag-and-drop between its configured
 columns, "Configure columns" edits them) or a channel (`#/channels/{name}`: messages with inline
-ticket previews and a composer). Ticket details open in a modal. There is no login: the name typed
+ticket previews and a composer). Clicking a ticket opens its detail page (`#/tasks/{key}`):
+description, acceptance criteria, pinned threads as linked work, comments, and a Details card whose
+status select lists the board's configured columns. There is no login: the name typed
 in the top bar is used as message author.
 
 ## Huddles (video calls)

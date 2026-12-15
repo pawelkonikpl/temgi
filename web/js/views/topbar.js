@@ -26,8 +26,8 @@ export function renderTopbar(root) {
   document.addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); search.focus(); }
   });
-  subscribe(['view', 'boards', 'board', 'channel'], (s) => {
-    crumb.textContent = s.view !== 'board' ? `#${s.channel}` : activeBoard()?.name ?? 'No board';
+  subscribe(['view', 'boards', 'board', 'channel', 'taskKey'], (s) => {
+    crumb.textContent = crumbText(s);
     search.disabled = s.view !== 'board';
   });
   subscribe(['user'], (s) => { avatar.textContent = s.user ? initials(s.user) : '?'; });
@@ -45,4 +45,10 @@ function brandMark() {
     svg.append(r);
   }
   return svg;
+}
+
+function crumbText(s) {
+  if (s.view === 'task') return s.taskKey;
+  if (s.view === 'board') return activeBoard()?.name ?? 'No board';
+  return `#${s.channel}`;
 }

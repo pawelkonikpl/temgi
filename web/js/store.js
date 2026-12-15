@@ -4,7 +4,7 @@ const state = {
   user: localStorage.getItem('temgi.user') ?? '',
   boards: [],
   channels: [],
-  view: 'board',      // 'board' | 'channel' | 'call': what the center pane shows
+  view: 'board',      // 'board' | 'channel' | 'call' | 'task': what the center pane shows
   board: null,        // slug of the active board
   tasks: [],          // tasks of the active board
   linkedMessages: [], // messages of the active board's linked channel (for "Discussed in")
@@ -14,7 +14,9 @@ const state = {
   channelMissing: false,
   messages: [],       // messages of the open channel
   channelTasks: [],   // tasks of the board linked to the open channel (for previews and the banner)
-  task: null,         // task shown in the modal
+  taskKey: null,      // key of the task in the task view (e.g. "TEM-3")
+  taskContext: null,  // { task, threads, criteria, comments } of that task, null while loading or missing
+  taskMissing: false,
   call: null,         // huddle of the open channel: { status, channel, ... } (see call/session.js)
   activeCalls: [],    // [{ channel, participants }] of every active huddle
 };
