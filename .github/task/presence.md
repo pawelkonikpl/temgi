@@ -1,6 +1,6 @@
 # Obecność i status użytkowników
 
-Status: draft
+Status: approved
 
 ## Cel
 Pokazać, kto jest teraz w Temgi: kropka przy awatarze (pasek górny, czat, komentarze) i lista "Squad online" w lewym panelu, jak na makiecie `board-ui-mockup-v2.html`. Użytkownik może ustawić swój status (Online / Away / In focus) i krótki opis ("Working on TEM-3").
@@ -29,7 +29,7 @@ Pokazać, kto jest teraz w Temgi: kropka przy awatarze (pasek górny, czat, kome
 - Pierwsza wiadomość musi być `hello` w ciągu 10 s; inaczej `error bad_request` i zamknięcie.
 - Zła nazwa, status spoza listy lub opis > 80 znaków → `error validation`; przy `hello` gniazdo jest zamykane, przy `status` zostaje otwarte, a stan się nie zmienia.
 - Wiadomość > 4 KB → `error too_large`, bez zmiany stanu.
-- Po `hello` serwer wysyła temu klientowi `snapshot` ze wszystkimi online (w tym z nim samym), a pozostałym `presence` tylko wtedy, gdy status efektywny lub opis się zmienił.
+- Po `hello` serwer wysyła temu klientowi `snapshot` ze wszystkimi online (w tym z nim samym), a pozostałym `presence` tylko wtedy, gdy status efektywny lub opis się zmienił. Zmiana przez `status` trafia do wszystkich, także do nadawcy.
 - Zamknięcie ostatniego połączenia użytkownika → inni dostają `offline {name}` w ciągu 1 s. Zamknięcie jednego z kilku → `presence` tylko, jeśli status efektywny się zmienił.
 - `GET /presence` zwraca `[user]` posortowane: najpierw `online`/`huddle`, potem `focus`, potem `away`, w grupie alfabetycznie.
 - Zmiana nazwy w pasku górnym: klient zamyka gniazdo i otwiera nowe z nową nazwą. Pusta nazwa: brak połączenia, klient nie jest online.

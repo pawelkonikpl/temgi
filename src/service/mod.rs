@@ -6,6 +6,7 @@ mod chat;
 mod context;
 mod details;
 mod markdown;
+mod presence;
 mod sprints;
 mod tasks;
 
@@ -17,10 +18,19 @@ pub use chat::ChatService;
 pub use context::ContextService;
 pub use details::TaskDetailsService;
 pub use markdown::{render_boards, render_context, render_sprints};
+pub use presence::PresenceService;
 pub use sprints::SprintService;
 pub use tasks::TaskService;
 
-use crate::domain::{BoardRepo, CallRooms, ChatRepo, SprintRepo, TaskDetailsRepo, TaskRepo};
+use crate::domain::{
+    BoardRepo, CallRooms, ChatRepo, PresenceRegistry, SprintRepo, TaskDetailsRepo, TaskRepo,
+};
+
+/// In-memory state that lives only while the process runs.
+pub struct LiveRegistries {
+    pub rooms: Arc<dyn CallRooms>,
+    pub presence: Arc<dyn PresenceRegistry>,
+}
 
 /// All services, wired once and cloned cheaply into each API layer.
 #[derive(Clone)]
@@ -32,6 +42,7 @@ pub struct Services {
     pub details: TaskDetailsService,
     pub sprints: SprintService,
     pub calls: CallService,
+    pub presence: PresenceService,
 }
 
 impl Services {
@@ -41,11 +52,12 @@ impl Services {
         boards: Arc<dyn BoardRepo>,
         details: Arc<dyn TaskDetailsRepo>,
         sprints: Arc<dyn SprintRepo>,
-        rooms: Arc<dyn CallRooms>,
+        live: LiveRegistries,
         ice_servers: Vec<String>,
     ) -> Self {
         Self {
-            calls: CallService::new(chat.clone(), rooms, ice_servers),
+            presence: PresenceService::new(live.presence),
+            calls: CallService::new(chat.clone(), live.rooms, ice_servers),
             boards: BoardService::new(boards.clone(), chat.clone()),
             sprints: SprintService::new(sprints.clone(), boards.clone()),
             tasks: TaskService::new(tasks.clone(), boards, sprints.clone()),

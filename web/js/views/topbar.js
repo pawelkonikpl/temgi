@@ -1,14 +1,19 @@
-// Top application bar: brand, active board crumb, ticket search (⌘K / Ctrl+K) and the user's name.
-import { h, initials, mount } from '../dom.js';
+// Top application bar: brand, active board crumb, ticket search (⌘K / Ctrl+K), the user's name
+// and their avatar with a presence dot, which opens the status menu.
+import { h, mount } from '../dom.js';
 import { setUser } from '../actions.js';
 import { activeBoard, get, set, subscribe } from '../store.js';
+import { presenceAvatar, presenceDot } from './presence-dot.js';
+import { statusMenu } from './status-menu.js';
 
 export function renderTopbar(root) {
   const search = h('input', {
     type: 'search', placeholder: 'Search tickets on this board...', 'aria-label': 'Search tickets',
     oninput: (e) => set({ query: e.target.value }),
   });
-  const avatar = h('span', { class: 'avatar sz-32', 'aria-hidden': 'true' });
+  const { menu, open } = statusMenu();
+  const avatar = h('button', { class: 'avatar-btn', type: 'button', onclick: () => open(avatar) });
+  const pillDot = h('span', { class: 'pill-dot' });
   const name = h('input', {
     type: 'text', placeholder: 'Your name', 'aria-label': 'Your name', autocomplete: 'nickname',
     value: get().user, onchange: (e) => setUser(e.target.value.trim()),
@@ -21,8 +26,9 @@ export function renderTopbar(root) {
       crumb),
     h('div', { class: 'search' }, h('span', { class: 'msym', 'aria-hidden': 'true' }, 'search'), search, h('kbd', {}, '⌘K')),
     h('div', { class: 'topbar-right' },
-      h('label', { class: 'user-pill' }, h('span', { class: 'status-dot', 'aria-hidden': 'true' }), name),
-      avatar));
+      h('label', { class: 'user-pill' }, pillDot, name),
+      avatar),
+    menu);
   document.addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); search.focus(); }
   });
@@ -30,7 +36,14 @@ export function renderTopbar(root) {
     crumb.textContent = crumbText(s);
     search.disabled = s.view !== 'board';
   });
-  subscribe(['user'], (s) => { avatar.textContent = s.user ? initials(s.user) : '?'; });
+  subscribe(['user'], (s) => {
+    const me = s.user.trim();
+    mount(avatar, presenceAvatar(me || '?'));
+    mount(pillDot, me && presenceDot(me));
+    avatar.disabled = !me;
+    avatar.title = me ? 'Set your status' : 'Type your name first';
+    avatar.setAttribute('aria-label', avatar.title);
+  });
   subscribe(['query'], (s) => { if (search.value !== s.query) search.value = s.query; });
 }
 

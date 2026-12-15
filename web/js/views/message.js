@@ -1,6 +1,7 @@
 // One chat message, with clickable task keys and inline previews of known tasks (mockup "card-action").
-import { h, icon, initials, taskKeys } from '../dom.js';
+import { h, icon, taskKeys } from '../dom.js';
 import { openTask } from '../actions.js';
+import { presenceAvatar } from './presence-dot.js';
 
 const TASK_KEY = /\b(TEM-\d+)\b/g;
 
@@ -8,7 +9,7 @@ const TASK_KEY = /\b(TEM-\d+)\b/g;
 export function message(m, replyCount, tasks) {
   const previews = taskKeys(m.body).map((k) => tasks.get(k)).filter(Boolean);
   return h('article', { class: 'message' },
-    h('span', { class: 'avatar sz-32', title: m.author }, initials(m.author)),
+    presenceAvatar(m.author),
     h('div', { class: 'message-body' },
       h('div', { class: 'message-meta' },
         h('span', { class: 'label-lg' }, m.author),

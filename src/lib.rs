@@ -12,11 +12,11 @@ use axum::Router;
 use sqlx::PgPool;
 use tower_http::services::ServeDir;
 
-use crate::infra::memory::MemoryCallRooms;
+use crate::infra::memory::{MemoryCallRooms, MemoryPresence};
 use crate::infra::postgres::{
     PgBoardRepo, PgChatRepo, PgSprintRepo, PgTaskDetailsRepo, PgTaskRepo,
 };
-use crate::service::Services;
+use crate::service::{LiveRegistries, Services};
 
 /// Everything `build_app` needs besides the database pool.
 pub struct AppOptions {
@@ -34,7 +34,10 @@ pub fn build_app(pool: PgPool, options: AppOptions) -> Router {
         Arc::new(PgBoardRepo::new(pool.clone())),
         Arc::new(PgTaskDetailsRepo::new(pool.clone())),
         Arc::new(PgSprintRepo::new(pool)),
-        Arc::new(MemoryCallRooms::new()),
+        LiveRegistries {
+            rooms: Arc::new(MemoryCallRooms::new()),
+            presence: Arc::new(MemoryPresence::new()),
+        },
         options.ice_servers,
     );
     api::rest::router(services.clone())

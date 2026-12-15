@@ -5,7 +5,8 @@ use uuid::Uuid;
 
 use super::{
     ActiveCall, Board, Channel, ColumnSpec, DomainResult, MediaState, Message, NewBoard,
-    NewMessage, NewTask, Participant, PinOutcome, ServerMsg, Task, TaskFilter, TaskKey, Thread,
+    NewMessage, NewTask, Participant, PinOutcome, PresenceChange, PresenceUpdate, PresenceUser,
+    ServerMsg, ServerPresenceMsg, Task, TaskFilter, TaskKey, Thread,
 };
 
 /// Storage contract for tasks. Inputs are already validated by the service layer.
@@ -87,4 +88,32 @@ pub trait CallRooms: Send + Sync {
     fn participants(&self, room: &str) -> Vec<Participant>;
     /// Rooms with at least one participant, ordered by channel name.
     fn active(&self) -> Vec<ActiveCall>;
+}
+
+/// Delivers presence messages to one connection; a no-op once it has closed.
+pub trait PresenceOutbox: Send + Sync {
+    fn send(&self, msg: ServerPresenceMsg);
+}
+
+/// Registry of open presence connections, grouped by user name.
+/// All methods are atomic with respect to each other.
+pub trait PresenceRegistry: Send + Sync {
+    /// Registers connection `conn` of user `name` (already validated).
+    /// Returns `Changed` when the user came online or their effective status or text changed.
+    fn connect(
+        &self,
+        conn: Uuid,
+        name: &str,
+        update: PresenceUpdate,
+        outbox: Arc<dyn PresenceOutbox>,
+    ) -> PresenceChange;
+    /// Replaces the status of one connection; it becomes the user's latest one.
+    /// Returns `NotFound` when the connection is not registered.
+    fn update(&self, conn: Uuid, update: PresenceUpdate) -> DomainResult<PresenceChange>;
+    /// Removes the connection; `Offline` when it was the user's last one. Unknown ids are ignored.
+    fn disconnect(&self, conn: Uuid) -> PresenceChange;
+    /// Online users: online and huddle first, then focus, then away; by name within a group.
+    fn list(&self) -> Vec<PresenceUser>;
+    /// Sends to every connection except `except`.
+    fn broadcast(&self, except: Uuid, msg: ServerPresenceMsg);
 }
