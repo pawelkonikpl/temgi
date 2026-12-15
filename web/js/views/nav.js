@@ -4,9 +4,10 @@ import { createBoard, createChannel } from '../actions.js';
 import { set, subscribe } from '../store.js';
 import { activeHuddlesItem } from './call-hooks.js';
 import { openFormDialog } from './form-dialog.js';
+import { openSprintForm, sprintItems } from './sprint-nav.js';
 
 export function renderNav(root) {
-  subscribe(['view', 'boards', 'channels', 'board', 'channel', 'tasks', 'user', 'filter', 'activeCalls'], (s) => {
+  subscribe(['view', 'boards', 'channels', 'board', 'channel', 'tasks', 'user', 'filter', 'activeCalls', 'sprints', 'sprint'], (s) => {
     const mine = s.tasks.filter((t) => s.user && t.assignee === s.user).length;
     mount(root,
       h('nav', { class: 'nav-section', 'aria-label': 'Workspace views' },
@@ -27,11 +28,12 @@ export function renderNav(root) {
       section('Boards', 'Add board', () => openBoardForm(s.channels),
         s.boards.map((b) => h('a', {
           class: 'nav-item', href: `#/boards/${b.slug}`,
-          'aria-current': s.view === 'board' && b.slug === s.board ? 'page' : null,
+          'aria-current': s.view === 'board' && b.slug === s.board && !s.sprint ? 'page' : null,
         }, h('span', { class: 'nav-item-main' },
           icon(b.slug === s.board ? 'view_kanban' : 'schedule', 'board-icon'),
           h('span', { class: 'label-lg truncate' }, b.name)))),
-        'No boards yet'));
+        'No boards yet'),
+      s.board && section('Sprints', 'Add sprint', openSprintForm, sprintItems(s), 'No sprints yet'));
   });
 }
 

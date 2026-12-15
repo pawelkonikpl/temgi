@@ -35,3 +35,14 @@ c GET /sprints/$S31 >/dev/null; echo "#S14a 3/1 -> $(jq -c '[.task_count,.comple
 c PUT /boards/$A/columns '[{"key":"todo","name":"To Do"},{"key":"doing","name":"Doing"},{"key":"fin","name":"Finished"},{"key":"shipped","name":"Shipped"}]' >/dev/null
 c GET /sprints/$S31 >/dev/null; echo "#S14b 3/0 -> $(jq -c '[.task_count,.completed_count]' /tmp/r)"
 chk S15 "200 active, planned, closed" "$(c GET /boards/$A/sprints)"; jq -c '[.[]|.name+":"+.state]' /tmp/r
+# S24: MCP list_sprints and list_tasks with a sprint.
+U=http://localhost:3000/mcp
+H=(-H 'content-type: application/json' -H 'accept: application/json, text/event-stream')
+curl -s -D /tmp/h "${H[@]}" $U -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}' >/dev/null
+SID=$(grep -i mcp-session-id /tmp/h | awk '{print $2}' | tr -d '\r')
+S=(-H "mcp-session-id: $SID" -H 'mcp-protocol-version: 2025-06-18')
+curl -s "${H[@]}" "${S[@]}" $U -d '{"jsonrpc":"2.0","method":"notifications/initialized"}' >/dev/null
+call(){ curl -s "${H[@]}" "${S[@]}" $U -d "$1" | sed -n 's/^data: //p' | grep -v '^$'; }
+echo "#S24a list_sprints"; call "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"list_sprints\",\"arguments\":{\"board\":\"$A\"}}}" | jq -r '.result.content[0].text'
+echo "#S24b list_tasks sprint"; call "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"list_tasks\",\"arguments\":{\"board\":\"$A\",\"sprint\":\"$S31\"}}}" | jq -r '.result.content[0].text'
+echo "#S24c context shows sprint"; call "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"get_task_context\",\"arguments\":{\"task_key\":\"$K1\"}}}" | jq -r '.result.content[0].text' | grep Sprint

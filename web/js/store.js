@@ -6,7 +6,10 @@ const state = {
   channels: [],
   view: 'board',      // 'board' | 'channel' | 'call' | 'task': what the center pane shows
   board: null,        // slug of the active board
-  tasks: [],          // tasks of the active board
+  sprints: [],        // sprints of the active board, in API order (active, planned, closed)
+  sprint: null,       // id of the open sprint; null shows the whole board
+  sprintMissing: false,
+  tasks: [],          // tasks of the active board (only the open sprint's when one is open)
   linkedMessages: [], // messages of the active board's linked channel (for "Discussed in")
   filter: 'all',      // 'all' | 'mine' | 'unassigned' | 'discussed'
   query: '',          // search text applied to the board's cards
@@ -41,6 +44,11 @@ export function set(patch) {
 export function subscribe(keys, fn) {
   listeners.push({ keys, fn });
   fn(state);
+}
+
+/** The open sprint, or null on the whole-board view. */
+export function activeSprint() {
+  return state.sprints.find((s) => s.id === state.sprint) ?? null;
 }
 
 export function activeBoard() {

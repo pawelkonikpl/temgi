@@ -7,17 +7,34 @@ export async function loadNav() {
   set({ boards, channels });
 }
 
-/** Opens a board in the center pane, with the messages of its linked channel for chat badges. */
-export async function selectBoard(slug) {
+/**
+ * Opens a board in the center pane, with the messages of its linked channel for chat badges.
+ * With `sprint` (an id) only that sprint's tasks are shown; an unknown id sets `sprintMissing`.
+ */
+export async function selectBoard(slug, sprint = null) {
   const exists = get().boards.some((b) => b.slug === slug);
-  set({ view: 'board', board: exists ? slug : null, tasks: [], linkedMessages: [] });
+  const sameBoard = exists && get().board === slug;
+  set({
+    view: 'board', board: exists ? slug : null, sprint, sprintMissing: false,
+    sprints: sameBoard ? get().sprints : [], tasks: [], linkedMessages: [],
+  });
   if (!exists) return;
+  await reloadSprints();
+  if (sprint && !get().sprints.some((s) => s.id === sprint)) {
+    set({ sprintMissing: true });
+    return;
+  }
   await Promise.all([reloadTasks(), reloadLinkedMessages()]);
 }
 
 export async function reloadTasks() {
+  const { board, sprint } = get();
+  set({ tasks: board ? await api.listTasks(board, sprint) : [] });
+}
+
+export async function reloadSprints() {
   const { board } = get();
-  set({ tasks: board ? await api.listTasks(board) : [] });
+  set({ sprints: board ? await api.listSprints(board) : [] });
 }
 
 async function reloadLinkedMessages() {
@@ -66,7 +83,8 @@ export async function linkChannel(channel) {
 }
 
 export async function createTask(input) {
-  await api.createTask({ ...input, board: get().board });
+  const { board, sprint } = get();
+  await api.createTask({ ...input, board, sprint: sprint ?? undefined });
   await reloadTasks();
 }
 
