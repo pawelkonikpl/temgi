@@ -77,6 +77,6 @@ Frontend (bez buildu):
 9. README: sekcja o rozmowach, `ICE_SERVERS`, wymóg HTTPS poza localhost.
 
 Ryzyka i zależności:
-- Wątek "Zbudować tablicę z konfigurowalnymi kolumnami" przebudowuje teraz UI (rewizja 3: widok kanału, modal zadania). Kod frontendu zaczynam dopiero na jego wypchniętym `main`, żeby wpiąć się w nowy routing i widok kanału, a nie w stary prawy panel.
+- Frontend opiera się na rewizji 3 UI (już na `main`, commit `bedc206`): trasa dopisana do tabeli `ROUTES` w `main.js`, przycisk huddle przez punkt rozszerzenia akcji w nagłówku `views/channel.js`. Pliki tamtego wątku zmieniam tylko w tych miejscach.
 - Weryfikacja w przeglądarce: Playwright z flagami fałszywych urządzeń (`--use-fake-ui-for-media-stream --use-fake-device-for-media-stream`), dwie karty na `localhost`. Udostępniania ekranu nie da się w pełni zautomatyzować w headless; sprawdzę je flagą `--auto-select-desktop-capture-source` lub opiszę jako test ręczny.
 - Każdy plik do ~300 linii (code-rules R1); kontrakt `CallRooms` po stronie domeny (R2).
