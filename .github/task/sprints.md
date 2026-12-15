@@ -15,11 +15,12 @@ Makieta ma w lewym panelu sekcję „Sprints” i nagłówek sprintu („Dec 9 �
 - **Zadanie aktywne (active ticket)**: zadanie w sprincie, które nie jest ukończone.
 - **Nagłówek sprintu**: `<nazwa sprintu> · <nazwa tablicy>` jako `h1`, pod nim `<start> – <koniec> · k of n tickets completed · a active tickets`, gdzie n = liczba zadań w sprincie, k = ukończone, a = aktywne; daty w formacie „Dec 9”, z rokiem tylko gdy sprint przechodzi przez granicę roku. Punktów (story points) nie ma w backendzie, więc liczę zadania, nie punkty (patrz „Poza zakresem”).
 - **Widok sprintu**: trasa `#/boards/{slug}/sprints/{id}`. Pokazuje kolumny tablicy, ale tylko zadania z tym sprintem. Chipy filtrów, wyszukiwarka i przenoszenie między kolumnami działają jak na tablicy. „Create ticket” w widoku sprintu tworzy zadanie od razu przypisane do tego sprintu.
-- **Sekcja „Sprints” w lewym panelu**: sprinty **aktywnej tablicy**, kolejność: aktywny, potem `planned` rosnąco po `start_date`, potem `closed` malejąco po `end_date`. Wiersz: „<nazwa> · <Etykieta stanu>”, ikona `view_kanban` dla otwartego sprintu, `schedule` dla pozostałych. Przycisk `+` otwiera formularz nowego sprintu (nazwa, start, koniec). Brak sprintów → „No sprints yet”. Brak aktywnej tablicy → sekcja ukryta.
+- **Sekcja „Sprints” w lewym panelu** (rewizja 2, zgłoszenie „jak klikam inny board to znikają mi sprinty”): sprinty **wszystkich tablic**, zawsze widoczne niezależnie od otwartej tablicy czy kanału. Pogrupowane po tablicy (podtytuł z nazwą tablicy, tablice w kolejności z sekcji „Boards”, pomijane tablice bez sprintów); w grupie kolejność: aktywny, potem `planned` rosnąco po `start_date`, potem `closed` malejąco po `end_date`. Wiersz: „<nazwa> · <Etykieta stanu>”, ikona `view_kanban` dla otwartego sprintu, `schedule` dla pozostałych. Przycisk `+` otwiera formularz nowego sprintu (tablica – domyślnie otwarta, nazwa, start, koniec). Brak sprintów nigdzie → „No sprints yet”.
 - **Zmiana stanu w UI**: w nagłówku widoku sprintu przycisk „Start sprint” (gdy `planned`) albo „Close sprint” (gdy `active`). Dla `closed` brak przycisku.
 
 ## Interfejsy
 REST (nowe / zmienione):
+- `GET /sprints` → sprinty wszystkich tablic, po tablicach (kolejność tworzenia tablic), w tablicy jak niżej.
 - `GET /boards/{slug}/sprints` → lista w kolejności z sekcji nawigacji; każdy sprint ma też `task_count` i `completed_count`.
 - `POST /boards/{slug}/sprints` `{name, start_date, end_date, state?}` → 201.
 - `PATCH /sprints/{id}` `{name?, start_date?, end_date?, state?}` → 200.
@@ -63,6 +64,8 @@ Migracja `0004_sprints.sql` (numer 0003 rezerwuje zmiana „ticket detail”): t
 | S22 | UI: `#/boards/default/sprints/<nieistniejący id>` | „Sprint not found” w środku, bez wyjątku | negatywny |
 | S23 | UI: przypisanie zadania do sprintu z widoku zadania (select „Sprint”: „— none —” + sprinty tablicy bez `closed`) | zapis przez `PATCH`, zadanie pojawia się w widoku sprintu | pozytywny |
 | S24 | MCP `list_sprints(board:"default")`; `list_tasks(board, sprint)` | lista sprintów; tylko zadania sprintu | pozytywny |
+| S27 | Sprinty na tablicach A i B; klik tablicy B, potem kanału | sekcja „Sprints” dalej pokazuje grupy A i B; podświetlony jest tylko otwarty sprint | pozytywny |
+| S28 | `GET /sprints` przy dwóch tablicach ze sprintami | 200, sprinty obu tablic, najpierw całej pierwszej tablicy | pozytywny |
 | S25 | `grep -rn "pts\|Story points" web/js` | brak trafień | negatywny |
 | S26 | `cargo clippy -- -D warnings`, `scripts/smoke-rest.sh` rozszerzony o S1–S16 | bez błędów | pozytywny |
 

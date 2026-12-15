@@ -33,7 +33,7 @@ export function renderNav(root) {
           icon(b.slug === s.board ? 'view_kanban' : 'schedule', 'board-icon'),
           h('span', { class: 'label-lg truncate' }, b.name)))),
         'No boards yet'),
-      s.board && section('Sprints', 'Add sprint', openSprintForm, sprintItems(s), 'No sprints yet'));
+      s.boards.length > 0 && section('Sprints', 'Add sprint', () => openSprintForm(s), sprintItems(s), 'No sprints yet'));
   });
 }
 

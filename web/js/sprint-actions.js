@@ -1,11 +1,9 @@
 // Use cases around sprints: create, start/close, and assign a task from the task view.
 import { reloadSprints, updateTask } from './actions.js';
 import { api } from './api.js';
-import { get } from './store.js';
 
-/** Creates a sprint on the active board and opens it. */
-export async function createSprint(input) {
-  const { board } = get();
+/** Creates a sprint on `board` (a slug) and opens it. */
+export async function createSprint(board, input) {
   const sprint = await api.createSprint(board, input);
   await reloadSprints();
   location.hash = `#/boards/${board}/sprints/${sprint.id}`;

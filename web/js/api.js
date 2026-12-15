@@ -40,6 +40,7 @@ export const api = {
   deleteCriterion: (key, id) => request('DELETE', `/tasks/${enc(key)}/criteria/${enc(id)}`),
   addComment: (key, comment) => request('POST', `/tasks/${enc(key)}/comments`, comment),
 
+  listAllSprints: () => request('GET', '/sprints'),
   listSprints: (board) => request('GET', `/boards/${enc(board)}/sprints`),
   createSprint: (board, sprint) => request('POST', `/boards/${enc(board)}/sprints`, sprint),
   updateSprint: (id, patch) => request('PATCH', `/sprints/${enc(id)}`, patch),

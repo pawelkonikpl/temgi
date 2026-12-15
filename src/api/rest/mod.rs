@@ -26,6 +26,7 @@ pub fn router(services: Services) -> Router {
             "/boards/{slug}/sprints",
             get(sprints::list).post(sprints::create),
         )
+        .route("/sprints", get(sprints::list_all))
         .route("/sprints/{id}", get(sprints::get).patch(sprints::update))
         .route("/tasks", get(tasks::list).post(tasks::create))
         .route("/tasks/{key}", get(tasks::get).patch(tasks::update))
