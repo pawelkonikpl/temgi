@@ -2,10 +2,11 @@
 import { h, icon, mount, toKey } from '../dom.js';
 import { createBoard, createChannel } from '../actions.js';
 import { set, subscribe } from '../store.js';
+import { activeHuddlesItem } from './call-hooks.js';
 import { openFormDialog } from './form-dialog.js';
 
 export function renderNav(root) {
-  subscribe(['view', 'boards', 'channels', 'board', 'channel', 'tasks', 'user', 'filter'], (s) => {
+  subscribe(['view', 'boards', 'channels', 'board', 'channel', 'tasks', 'user', 'filter', 'activeCalls'], (s) => {
     const mine = s.tasks.filter((t) => s.user && t.assignee === s.user).length;
     mount(root,
       h('nav', { class: 'nav-section', 'aria-label': 'Workspace views' },
@@ -15,7 +16,8 @@ export function renderNav(root) {
           onclick: () => set({ filter: s.view === 'board' && s.filter === 'mine' ? 'all' : 'mine' }),
         },
         h('span', { class: 'nav-item-main' }, icon('assignment_ind'), h('span', { class: 'label-lg' }, 'My tickets')),
-        h('span', { class: 'label-sm text-muted tabular' }, mine))),
+        h('span', { class: 'label-sm text-muted tabular' }, mine)),
+        activeHuddlesItem(s)),
       section('Channels', 'Add channel', openChannelForm,
         s.channels.map((c) => h('a', {
           class: 'nav-item', href: `#/channels/${c.name}`,

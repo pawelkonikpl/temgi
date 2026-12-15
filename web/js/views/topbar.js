@@ -27,7 +27,7 @@ export function renderTopbar(root) {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); search.focus(); }
   });
   subscribe(['view', 'boards', 'board', 'channel'], (s) => {
-    crumb.textContent = s.view === 'channel' ? `#${s.channel}` : activeBoard()?.name ?? 'No board';
+    crumb.textContent = s.view !== 'board' ? `#${s.channel}` : activeBoard()?.name ?? 'No board';
     search.disabled = s.view !== 'board';
   });
   subscribe(['user'], (s) => { avatar.textContent = s.user ? initials(s.user) : '?'; });

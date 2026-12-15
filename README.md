@@ -41,6 +41,11 @@ If clients reach the server by a host name other than localhost, add it to `MCP_
 | POST / GET | `/channels` | `{name}` |
 | POST / GET | `/channels/{name}/messages` | `{author, body, parent_id?}` |
 
+| GET | `/channels/{name}/call` | participants of the channel's huddle |
+| GET | `/calls` | `[{channel, participants}]` of every active huddle |
+| GET | `/call-config` | ICE servers for browsers |
+| GET (WebSocket) | `/channels/{name}/call/ws` | huddle signaling, see below |
+
 ### Board columns
 
 `PUT /boards/{slug}/columns` replaces the whole column list: a key present before and after keeps
@@ -58,12 +63,29 @@ columns, "Configure columns" edits them) or a channel (`#/channels/{name}`: mess
 ticket previews and a composer). Ticket details open in a modal. There is no login: the name typed
 in the top bar is used as message author.
 
+## Huddles (video calls)
+
+Every channel can have one live call ("huddle"), opened at `#/channels/<name>/call` or with
+"Start huddle" in the channel view. Media (camera, microphone, screen share) goes peer-to-peer over
+WebRTC between every pair of participants (mesh, at most 6 per huddle); the server only relays
+signaling over the WebSocket and keeps rooms in memory, so a restart ends every call.
+
+Socket protocol (JSON, `type` field): the client sends `join {name}` first, then `signal {to, data}`
+and `state {mic, cam, sharing}`; the server sends `welcome {peer_id, peers}`, `peer_joined`,
+`peer_left`, `signal {from, data}`, `state` and `error {code}` (`room_full`, `not_found`,
+`validation`, `bad_request`, `too_large`; messages are limited to 64 KB).
+
+- Browsers allow camera and microphone only on `localhost` or over HTTPS.
+- `ICE_SERVERS` (comma-separated URLs, default `stun:stun.l.google.com:19302`) is handed to browsers.
+  There is no TURN server, so peers behind strict NATs may fail to connect.
+
 ## Layout
 
 - `src/domain` – types, validation, repository contracts (no I/O)
 - `src/service` – use cases shared by REST and MCP, Markdown rendering
 - `src/infra/postgres` – sqlx implementations of the contracts
 - `src/api/rest`, `src/api/mcp` – inbound adapters
-- `web/` – browser UI (`js/api.js` is its only HTTP client, `js/views/` one file per pane or dialog)
+- `web/` – browser UI (`js/api.js` is its only HTTP client, `js/views/` one file per pane or dialog,
+  `js/call/` the huddle client: signaling socket, local media, WebRTC mesh)
 - `migrations/` – run automatically on start
 - `.github/task/` – plans and acceptance criteria (`board-ui.md`, with the reference mockups)

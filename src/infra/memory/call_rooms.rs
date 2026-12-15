@@ -111,4 +111,3 @@ impl CallRooms for MemoryCallRooms {
             .collect()
     }
 }
-

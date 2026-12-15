@@ -111,4 +111,3 @@ pub fn validate_participant_name(name: &str) -> DomainResult<String> {
     }
     Ok(trimmed.to_string())
 }
-

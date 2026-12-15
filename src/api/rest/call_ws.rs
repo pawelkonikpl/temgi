@@ -49,8 +49,10 @@ async fn run(mut socket: WebSocket, calls: CallService, channel: String) {
         tokio::select! {
             incoming = socket.recv() => match incoming {
                 Some(Ok(Message::Text(text))) => {
-                    if let Some(reply) = handle(&calls, &channel, &me, text.as_str()) {
-                        if send(&mut socket, &reply).await.is_err() { break; }
+                    if let Some(reply) = handle(&calls, &channel, &me, text.as_str())
+                        && send(&mut socket, &reply).await.is_err()
+                    {
+                        break;
                     }
                 }
                 Some(Ok(Message::Close(_))) | Some(Err(_)) | None => break,

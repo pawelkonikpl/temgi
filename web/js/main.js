@@ -1,8 +1,11 @@
 // Entry point: wires views to their DOM roots and maps the URL hash to the center view.
 import { loadNav, selectBoard, selectChannel } from './actions.js';
+import { initCalls, openCall } from './call/actions.js';
 import { get, subscribe } from './store.js';
 import { toast } from './toast.js';
 import { renderBoard } from './views/board.js';
+import { renderCall } from './views/call.js';
+import { registerCallHooks } from './views/call-hooks.js';
 import { renderChannel } from './views/channel.js';
 import { renderNav } from './views/nav.js';
 import { renderTaskModal } from './views/task-modal.js';
@@ -10,6 +13,7 @@ import { renderTopbar } from './views/topbar.js';
 
 const ROUTES = [
   { pattern: /^#\/boards\/([^/]+)$/, open: selectBoard },
+  { pattern: /^#\/channels\/([^/]+)\/call$/, open: openCall },
   { pattern: /^#\/channels\/([^/]+)$/, open: selectChannel },
 ];
 
@@ -19,16 +23,19 @@ async function start() {
   renderTopbar(document.getElementById('topbar'));
   renderNav(document.getElementById('nav'));
   renderBoard(main);
+  registerCallHooks();
   renderChannel(main);
+  renderCall(main);
   renderTaskModal();
   subscribe(['view'], (s) => main.classList.toggle('main-chat', s.view === 'channel'));
 
   await loadNav();
+  initCalls();
   window.addEventListener('hashchange', () => route().catch(report));
   await route();
 }
 
-/** `#/boards/<slug>` or `#/channels/<name>`; anything else falls back to the first board. */
+/** `#/boards/<slug>`, `#/channels/<name>` or `#/channels/<name>/call`; anything else falls back to the first board. */
 async function route() {
   for (const { pattern, open } of ROUTES) {
     const match = location.hash.match(pattern);

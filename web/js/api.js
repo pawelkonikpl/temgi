@@ -37,4 +37,7 @@ export const api = {
   createChannel: (name) => request('POST', '/channels', { name }),
   listMessages: (channel) => request('GET', `/channels/${enc(channel)}/messages`),
   postMessage: (channel, msg) => request('POST', `/channels/${enc(channel)}/messages`, msg),
+
+  callConfig: () => request('GET', '/call-config'),
+  activeCalls: () => request('GET', '/calls'),
 };
