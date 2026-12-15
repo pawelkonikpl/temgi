@@ -116,6 +116,8 @@ pub struct Thread {
 pub struct TaskContext {
     pub task: Task,
     pub threads: Vec<Thread>,
+    pub criteria: Vec<super::Criterion>,
+    pub comments: Vec<super::Comment>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

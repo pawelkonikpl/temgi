@@ -32,6 +32,12 @@ export const api = {
   getTask: (key) => request('GET', `/tasks/${enc(key)}`),
   createTask: (task) => request('POST', '/tasks', task),
   updateTask: (key, patch) => request('PATCH', `/tasks/${enc(key)}`, patch),
+  /** Task with pinned threads, acceptance criteria and comments. */
+  getTaskContext: (key) => request('GET', `/tasks/${enc(key)}/context`),
+  addCriterion: (key, text) => request('POST', `/tasks/${enc(key)}/criteria`, { text }),
+  updateCriterion: (key, id, patch) => request('PATCH', `/tasks/${enc(key)}/criteria/${enc(id)}`, patch),
+  deleteCriterion: (key, id) => request('DELETE', `/tasks/${enc(key)}/criteria/${enc(id)}`),
+  addComment: (key, comment) => request('POST', `/tasks/${enc(key)}/comments`, comment),
 
   listChannels: () => request('GET', '/channels'),
   createChannel: (name) => request('POST', '/channels', { name }),

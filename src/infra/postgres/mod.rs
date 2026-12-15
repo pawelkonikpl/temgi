@@ -2,12 +2,14 @@
 
 mod boards;
 mod chat;
+mod details;
 mod tasks;
 
 use sqlx::postgres::{PgPool, PgPoolOptions};
 
 pub use boards::PgBoardRepo;
 pub use chat::PgChatRepo;
+pub use details::PgTaskDetailsRepo;
 pub use tasks::PgTaskRepo;
 
 use crate::domain::DomainError;

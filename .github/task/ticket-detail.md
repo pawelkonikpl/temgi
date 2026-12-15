@@ -1,6 +1,6 @@
 # Widok szczegółów zadania (pełna strona)
 
-Status: draft
+Status: approved
 
 ## Cel
 Kliknięcie zadania otwiera pełny widok szczegółów w środkowym panelu według makiety `.github/task/ticket-detail-mockup.html`. Zastępuje on obecne okno modalne. Status w tym widoku pochodzi z kolumn tablicy zadania, nie z listy w makiecie.

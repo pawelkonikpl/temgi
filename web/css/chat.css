@@ -58,14 +58,3 @@
 .composer textarea:focus { outline: none; }
 .composer textarea::placeholder { color: var(--outline); }
 .composer-bar { display: flex; align-items: center; justify-content: space-between; padding-top: var(--gutter-xs); border-top: 1px solid var(--border-subtle); }
-
-/* Task details modal. */
-.dialog-wide { width: min(640px, 94vw); }
-.task-modal { padding: var(--gutter-xl); display: flex; flex-direction: column; gap: var(--gutter-lg); }
-.task-modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--gutter-md); }
-.task-modal-head > div { display: flex; flex-direction: column; gap: var(--gutter-xs); }
-.task-detail { display: flex; flex-direction: column; gap: var(--gutter-lg); }
-.task-detail dl { display: grid; grid-template-columns: 96px 1fr; gap: var(--gutter-sm) var(--gutter-md); margin: 0; align-items: center; }
-.task-detail dt { color: var(--on-surface-variant); }
-.task-detail dd { margin: 0; }
-.task-detail .description { white-space: pre-wrap; padding-top: var(--gutter-md); border-top: 1px solid var(--border-subtle); }

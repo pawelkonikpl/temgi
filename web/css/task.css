@@ -1,0 +1,61 @@
+/* Task view, after the "Ticket Detail View" mockup: action bar, two-column content, panels, Details card. */
+.ticket-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--gutter-md); }
+.ticket-bar-left { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gutter-md); }
+.back-link {
+  display: inline-flex; align-items: center; gap: var(--gutter-xs); padding: var(--gutter-xs) var(--gutter-sm);
+  border-radius: var(--radius); color: var(--on-surface-variant); text-decoration: none;
+  transition: background-color var(--state-change), color var(--state-change);
+}
+.back-link:hover { background: var(--surface-container); color: var(--on-surface); }
+.back-link .msym { font-size: 14px; }
+.key-chip { background: var(--surface-container); padding: 2px var(--gutter-sm); border-radius: var(--radius-sm); }
+
+.ticket-layout { display: grid; grid-template-columns: 1fr; gap: var(--gutter-xl); align-items: start; }
+@media (min-width: 1280px) { .ticket-layout { grid-template-columns: minmax(0, 1fr) 320px; } }
+.ticket-main { display: flex; flex-direction: column; gap: var(--gutter-lg); min-width: 0; }
+.ticket-title { display: flex; flex-direction: column; gap: var(--gutter-xs); }
+.ticket-title h1 { text-wrap: balance; }
+
+.panel {
+  background: var(--surface-lowest); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+  padding: var(--panel-pad); display: flex; flex-direction: column; gap: var(--gutter-md);
+}
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--gutter-sm); }
+.ticket-description { max-width: 65ch; white-space: pre-wrap; text-wrap: pretty; }
+
+.criteria { padding-top: var(--gutter-sm); border-top: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: var(--gutter-xs); }
+.criterion { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--gutter-sm); border-radius: var(--radius); transition: background-color var(--state-change); }
+.criterion:hover { background: var(--surface-low); }
+.criterion-label { display: flex; align-items: flex-start; gap: var(--gutter-sm); padding: var(--gutter-sm); cursor: pointer; flex: 1; }
+.criterion-label input { margin-top: 2px; accent-color: var(--primary); width: 16px; height: 16px; flex: none; }
+.criterion-done { color: var(--on-surface-variant); text-decoration: line-through; }
+.criterion-remove { opacity: 0; margin: var(--gutter-xs); }
+.criterion:hover .criterion-remove, .criterion-remove:focus-visible { opacity: 1; }
+.criteria-add { display: flex; gap: var(--gutter-sm); margin-top: var(--gutter-xs); }
+
+.linked-grid { display: grid; grid-template-columns: 1fr; gap: var(--gutter-md); }
+@media (min-width: 768px) { .linked-grid { grid-template-columns: 1fr 1fr; } }
+.linked-item {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--gutter-sm);
+  padding: var(--gutter-md); border-radius: var(--radius); background: var(--surface-low); color: inherit; text-decoration: none;
+  transition: background-color var(--state-change);
+}
+.linked-item:hover { background: var(--surface-container); }
+.linked-item-main { display: flex; align-items: center; gap: var(--gutter-sm); min-width: 0; }
+.linked-item-main > div { min-width: 0; }
+
+.comment-list { display: flex; flex-direction: column; gap: var(--gutter-lg); }
+.composer-bar-end { justify-content: flex-end; }
+
+.details-card { gap: var(--gutter-md); }
+@media (min-width: 1280px) { .details-card { position: sticky; top: calc(49px + var(--gutter-xl)); } }
+.details-field { display: flex; flex-direction: column; gap: var(--gutter-xs); }
+.details-field select { background: var(--surface-low); }
+.details-row { display: flex; align-items: center; justify-content: space-between; gap: var(--gutter-sm); padding-top: var(--gutter-sm); border-top: 1px solid var(--border-subtle); min-height: 40px; }
+.details-row .input { max-width: 180px; padding: var(--gutter-xs) var(--gutter-sm); }
+.assignee-btn { display: inline-flex; align-items: center; gap: var(--gutter-sm); background: none; border: 0; padding: 2px var(--gutter-xs); border-radius: var(--radius); cursor: pointer; }
+.assignee-btn:hover { background: var(--surface-low); }
+.board-link { color: var(--on-surface); text-decoration: none; text-align: right; }
+.details-row a { text-decoration: none; }
+.details-row a:hover { text-decoration: underline; }
+.board-link:hover { text-decoration: underline; }
