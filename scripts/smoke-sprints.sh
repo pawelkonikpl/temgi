@@ -1,6 +1,8 @@
 #!/bin/bash
 # Smoke check of the sprint criteria S1-S16, S24, S28 (.github/task/sprints.md). Creates its own boards; run on any database.
-B=localhost:3000; c(){ local m=$1 u=$2 d=$3; if [ -n "$d" ]; then curl -s -o /tmp/r -w '%{http_code}' -X $m -H 'content-type: application/json' -d "$d" $B$u; else curl -s -o /tmp/r -w '%{http_code}' -X $m $B$u; fi; }
+# Signed in as a demo user through Keycloak (scripts/dev-token.sh); TEMGI_TOKEN overrides.
+T=${TEMGI_TOKEN:-$("$(dirname "$0")/dev-token.sh" ala)} || exit 1
+B=localhost:3000; c(){ local m=$1 u=$2 d=$3; if [ -n "$d" ]; then curl -s -H "authorization: Bearer $T" -o /tmp/r -w '%{http_code}' -X $m -H 'content-type: application/json' -d "$d" $B$u; else curl -s -H "authorization: Bearer $T" -o /tmp/r -w '%{http_code}' -X $m $B$u; fi; }
 chk(){ echo "#$1 $2 -> got $3 $(head -c 140 /tmp/r)"; }
 n=$RANDOM; A=spr-a-$n; Z=spr-z-$n
 c POST /boards "{\"slug\":\"$A\",\"name\":\"Sprint board\",\"columns\":[{\"key\":\"todo\",\"name\":\"To Do\"},{\"key\":\"doing\",\"name\":\"Doing\"},{\"key\":\"fin\",\"name\":\"Finished\"}]}" >/dev/null
@@ -39,11 +41,11 @@ chk S28 "200 sprints of $A and $Z" "$(c GET /sprints)"; jq -c --arg a $A --arg z
 # S24: MCP list_sprints and list_tasks with a sprint.
 U=http://localhost:3000/mcp
 H=(-H 'content-type: application/json' -H 'accept: application/json, text/event-stream')
-curl -s -D /tmp/h "${H[@]}" $U -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}' >/dev/null
+curl -s -H "authorization: Bearer $T" -D /tmp/h "${H[@]}" $U -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}' >/dev/null
 SID=$(grep -i mcp-session-id /tmp/h | awk '{print $2}' | tr -d '\r')
 S=(-H "mcp-session-id: $SID" -H 'mcp-protocol-version: 2025-06-18')
-curl -s "${H[@]}" "${S[@]}" $U -d '{"jsonrpc":"2.0","method":"notifications/initialized"}' >/dev/null
-call(){ curl -s "${H[@]}" "${S[@]}" $U -d "$1" | sed -n 's/^data: //p' | grep -v '^$'; }
+curl -s -H "authorization: Bearer $T" "${H[@]}" "${S[@]}" $U -d '{"jsonrpc":"2.0","method":"notifications/initialized"}' >/dev/null
+call(){ curl -s -H "authorization: Bearer $T" "${H[@]}" "${S[@]}" $U -d "$1" | sed -n 's/^data: //p' | grep -v '^$'; }
 echo "#S24a list_sprints"; call "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"list_sprints\",\"arguments\":{\"board\":\"$A\"}}}" | jq -r '.result.content[0].text'
 echo "#S24b list_tasks sprint"; call "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"list_tasks\",\"arguments\":{\"board\":\"$A\",\"sprint\":\"$S31\"}}}" | jq -r '.result.content[0].text'
 echo "#S24c context shows sprint"; call "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"get_task_context\",\"arguments\":{\"task_key\":\"$K1\"}}}" | jq -r '.result.content[0].text' | grep Sprint

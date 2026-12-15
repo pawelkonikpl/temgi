@@ -1,7 +1,9 @@
 #!/bin/bash
 # Smoke check of the REST acceptance criteria. Expects a fresh database: docker compose down -v && docker compose up -d
+# Signed in as a demo user through Keycloak (scripts/dev-token.sh); TEMGI_TOKEN overrides.
+T=${TEMGI_TOKEN:-$("$(dirname "$0")/dev-token.sh" ala)} || exit 1
 B=http://localhost:3000
-c(){ local m=$1 u=$2 d=$3; if [ -n "$d" ]; then curl -s -o /tmp/r -w '%{http_code}' -X $m -H 'content-type: application/json' -d "$d" $B$u; else curl -s -o /tmp/r -w '%{http_code}' -X $m $B$u; fi; }
+c(){ local m=$1 u=$2 d=$3; if [ -n "$d" ]; then curl -s -H "authorization: Bearer $T" -o /tmp/r -w '%{http_code}' -X $m -H 'content-type: application/json' -d "$d" $B$u; else curl -s -H "authorization: Bearer $T" -o /tmp/r -w '%{http_code}' -X $m $B$u; fi; }
 chk(){ echo "#$1 $2 -> got $3 $(head -c 160 /tmp/r)"; }
 # Board criteria are numbered B<n> after .github/task/board-ui.md.
 chk B1 "200 default board" "$(c GET /boards)"
@@ -34,17 +36,17 @@ chk 8a 201 "$(c POST /channels '{"name":"backend"}')"
 chk 8b 409 "$(c POST /channels '{"name":"backend"}')"
 chk 9a 400 "$(c POST /channels '{"name":"Backend"}')"
 chk 9b 400 "$(c POST /channels '{"name":"a b"}')"
-chk 10 404 "$(c POST /channels/nope/messages '{"author":"ann","body":"hi"}')"
-c POST /channels/backend/messages '{"author":"ann","body":"How should login handle 2FA?"}' >/dev/null; ROOT=$(jq -r .id /tmp/r)
-c POST /channels/backend/messages "{\"author\":\"bob\",\"body\":\"TOTP first, SMS later\",\"parent_id\":\"$ROOT\"}" >/dev/null; REPLY=$(jq -r .id /tmp/r)
-c POST /channels/backend/messages "{\"author\":\"ann\",\"body\":\"Agreed\",\"parent_id\":\"$ROOT\"}" >/dev/null
-chk 11a 400 "$(c POST /channels/backend/messages "{\"author\":\"x\",\"body\":\"y\",\"parent_id\":\"$REPLY\"}")"
+chk 10 404 "$(c POST /channels/nope/messages '{"body":"hi"}')"
+c POST /channels/backend/messages '{"body":"How should login handle 2FA?"}' >/dev/null; ROOT=$(jq -r .id /tmp/r)
+c POST /channels/backend/messages "{\"body\":\"TOTP first, SMS later\",\"parent_id\":\"$ROOT\"}" >/dev/null; REPLY=$(jq -r .id /tmp/r)
+c POST /channels/backend/messages "{\"body\":\"Agreed\",\"parent_id\":\"$ROOT\"}" >/dev/null
+chk 11a 400 "$(c POST /channels/backend/messages "{\"body\":\"y\",\"parent_id\":\"$REPLY\"}")"
 c POST /channels '{"name":"other"}' >/dev/null
-chk 11b 400 "$(c POST /channels/other/messages "{\"author\":\"x\",\"body\":\"y\",\"parent_id\":\"$ROOT\"}")"
+chk 11b 400 "$(c POST /channels/other/messages "{\"body\":\"y\",\"parent_id\":\"$ROOT\"}")"
 chk 12a 201 "$(c POST /tasks/TEM-1/pins "{\"message_id\":\"$ROOT\"}")"
 chk 12b 200 "$(c POST /tasks/TEM-1/pins "{\"message_id\":\"$ROOT\"}")"
 chk 13 400 "$(c POST /tasks/TEM-1/pins "{\"message_id\":\"$REPLY\"}")"
 c GET /tasks/TEM-1/context >/dev/null; echo "#14 threads=$(jq '.threads|length' /tmp/r) replies=$(jq -c '[.threads[0].replies[].body]' /tmp/r)"
 c GET /tasks/TEM-2/context >/dev/null; echo "#15 threads=$(jq '.threads|length' /tmp/r)"
-for i in $(seq 1 20); do curl -s -X POST -H 'content-type: application/json' -d "{\"board\":\"sprint-31\",\"title\":\"P$i\"}" $B/tasks -o /tmp/p$i & done; wait
+for i in $(seq 1 20); do curl -s -H "authorization: Bearer $T" -X POST -H 'content-type: application/json' -d "{\"board\":\"sprint-31\",\"title\":\"P$i\"}" $B/tasks -o /tmp/p$i & done; wait
 echo "#19 distinct keys: $(cat /tmp/p{1..20} | jq -r .key | sort -u | wc -l)"

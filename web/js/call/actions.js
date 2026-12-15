@@ -8,7 +8,7 @@ const ACTIVE_POLL_MS = 10_000;
 const ERRORS = {
   room_full: 'Huddle is full (6/6).',
   not_found: 'This channel does not exist.',
-  validation: 'Type your name (1-40 characters) in the top bar first.',
+  validation: 'The huddle refused your name. Sign in again and retry.',
   network: 'Could not reach the huddle server.',
 };
 

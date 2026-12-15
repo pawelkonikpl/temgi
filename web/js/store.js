@@ -2,7 +2,8 @@
 import { loadMyStatus } from './presence/my-status.js';
 
 const state = {
-  user: localStorage.getItem('temgi.user') ?? '',
+  me: null,          // the signed-in user { id, name, username } (GET /auth/me)
+  user: '',          // their display name (me.name): authors, assignees and huddles show it
   boards: [],
   channels: [],
   view: 'board',      // 'board' | 'channel' | 'call' | 'task': what the center pane shows

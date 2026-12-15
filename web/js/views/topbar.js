@@ -1,8 +1,9 @@
-// Top application bar: brand, active board crumb, ticket search (⌘K / Ctrl+K), the user's name
-// and their avatar with a presence dot, which opens the status menu.
-import { h, mount } from '../dom.js';
-import { setUser } from '../actions.js';
-import { activeBoard, get, set, subscribe } from '../store.js';
+// Top application bar: brand, active board crumb, ticket search (⌘K / Ctrl+K), the signed-in
+// user's name with a sign-out button, and their avatar with a presence dot (opens the status menu).
+import { h, icon, mount } from '../dom.js';
+import { logout } from '../auth.js';
+import { activeBoard, set, subscribe } from '../store.js';
+import { toast } from '../toast.js';
 import { presenceAvatar, presenceDot } from './presence-dot.js';
 import { statusMenu } from './status-menu.js';
 
@@ -14,10 +15,11 @@ export function renderTopbar(root) {
   const { menu, open } = statusMenu();
   const avatar = h('button', { class: 'avatar-btn', type: 'button', onclick: () => open(avatar) });
   const pillDot = h('span', { class: 'pill-dot' });
-  const name = h('input', {
-    type: 'text', placeholder: 'Your name', 'aria-label': 'Your name', autocomplete: 'nickname',
-    value: get().user, onchange: (e) => setUser(e.target.value.trim()),
-  });
+  const name = h('span', { class: 'user-name' });
+  const signOut = h('button', {
+    class: 'logout-btn', type: 'button', title: 'Sign out', 'aria-label': 'Sign out',
+    onclick: () => logout().catch((err) => toast(err.message, { error: true })),
+  }, icon('logout'));
   const crumb = h('span', { class: 'label-lg crumb' });
   mount(root,
     h('div', { class: 'topbar-left' },
@@ -26,7 +28,7 @@ export function renderTopbar(root) {
       crumb),
     h('div', { class: 'search' }, h('span', { class: 'msym', 'aria-hidden': 'true' }, 'search'), search, h('kbd', {}, '⌘K')),
     h('div', { class: 'topbar-right' },
-      h('label', { class: 'user-pill' }, pillDot, name),
+      h('div', { class: 'user-pill' }, pillDot, name, signOut),
       avatar),
     menu);
   document.addEventListener('keydown', (e) => {
@@ -40,8 +42,9 @@ export function renderTopbar(root) {
     const me = s.user.trim();
     mount(avatar, presenceAvatar(me || '?'));
     mount(pillDot, me && presenceDot(me));
+    name.textContent = me;
     avatar.disabled = !me;
-    avatar.title = me ? 'Set your status' : 'Type your name first';
+    avatar.title = 'Set your status';
     avatar.setAttribute('aria-label', avatar.title);
   });
   subscribe(['query'], (s) => { if (search.value !== s.query) search.value = s.query; });

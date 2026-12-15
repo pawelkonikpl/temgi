@@ -1,5 +1,7 @@
 // Entry point: wires views to their DOM roots and maps the URL hash to the center view.
 import { loadNav, selectBoard, selectChannel, selectTask } from './actions.js';
+import { setUnauthenticatedHandler } from './api.js';
+import { loadMe } from './auth.js';
 import { initCalls, openCall } from './call/actions.js';
 import { initPresence } from './presence/actions.js';
 import { get, subscribe } from './store.js';
@@ -8,6 +10,7 @@ import { renderBoard } from './views/board.js';
 import { renderCall } from './views/call.js';
 import { registerCallHooks } from './views/call-hooks.js';
 import { renderChannel } from './views/channel.js';
+import { showLoginScreen } from './views/login-screen.js';
 import { renderNav } from './views/nav.js';
 import { registerPresenceDots } from './views/presence-dot.js';
 import { registerSprintRow } from './views/sprint-select.js';
@@ -24,6 +27,12 @@ const ROUTES = [
 
 async function start() {
   detectIconFont();
+  if (!(await loadMe())) return showLoginScreen();
+  let expired = false;
+  setUnauthenticatedHandler(() => {
+    if (!expired) showLoginScreen({ expired: (expired = true) });
+  });
+  if (location.search.includes('login_error')) history.replaceState(null, '', location.pathname + location.hash);
   const main = document.getElementById('main');
   renderTopbar(document.getElementById('topbar'));
   renderNav(document.getElementById('nav'));

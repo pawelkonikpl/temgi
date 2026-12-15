@@ -29,7 +29,7 @@ function composer(s) {
   const canPost = !!s.user;
   const input = h('textarea', {
     id: 'ticket-comment-input', rows: 2, disabled: !canPost,
-    placeholder: canPost ? 'Write a comment...' : 'Type your name at the top to comment',
+    placeholder: canPost ? 'Write a comment...' : 'Sign in to comment',
   });
   const form = h('form', {
     class: 'composer',

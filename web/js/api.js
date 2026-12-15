@@ -1,4 +1,14 @@
 // The only module that talks HTTP. Every function resolves with parsed JSON or rejects with ApiError.
+// The session cookie rides along; state-changing requests add `X-CSRF: 1`, which the server
+// requires so another site can't act with the user's cookie. A 401 means the session ended.
+
+const SAFE_METHODS = ['GET', 'HEAD'];
+let onUnauthenticated = () => {};
+
+/** Called once with a 401 from any request but `/auth/me` (e.g. to show the sign-in screen). */
+export function setUnauthenticatedHandler(fn) {
+  onUnauthenticated = fn;
+}
 
 export class ApiError extends Error {
   constructor(status, message) {
@@ -9,12 +19,14 @@ export class ApiError extends Error {
 
 async function request(method, path, body) {
   const init = { method, headers: {} };
+  if (!SAFE_METHODS.includes(method)) init.headers['x-csrf'] = '1';
   if (body !== undefined) {
     init.headers['content-type'] = 'application/json';
     init.body = JSON.stringify(body);
   }
   const res = await fetch(path, init);
   const data = await res.json().catch(() => null);
+  if (res.status === 401 && path !== '/auth/me') onUnauthenticated();
   if (!res.ok) throw new ApiError(res.status, data?.error ?? `HTTP ${res.status}`);
   return data;
 }
@@ -22,6 +34,9 @@ async function request(method, path, body) {
 const enc = encodeURIComponent;
 
 export const api = {
+  me: () => request('GET', '/auth/me'),
+  logout: () => request('POST', '/auth/logout'),
+
   listBoards: () => request('GET', '/boards'),
   getBoard: (slug) => request('GET', `/boards/${enc(slug)}`),
   createBoard: (board) => request('POST', '/boards', board),

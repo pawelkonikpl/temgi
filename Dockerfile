@@ -9,8 +9,10 @@ COPY src ./src
 COPY migrations ./migrations
 RUN touch src/main.rs src/lib.rs && cargo build --release
 
-# Runtime stage: no extra packages needed (plain TCP to Postgres, no outbound TLS).
+# Runtime stage: CA certificates for an OIDC provider reached over HTTPS.
 FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
 COPY --from=build /app/target/release/temgi /usr/local/bin/temgi
 COPY web /srv/temgi/web
 ENV PORT=3000 WEB_DIR=/srv/temgi/web

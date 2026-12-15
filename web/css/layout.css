@@ -71,3 +71,16 @@
 /* Channel view fills the pane edge to edge, with the composer pinned to the bottom. */
 .main.main-chat { padding: 0; gap: 0; }
 @media (min-width: 1024px) { .main.main-chat { height: calc(100vh - 49px); position: sticky; top: 49px; } }
+
+.user-name { font: 500 12px/16px var(--font-body); max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.logout-btn { display: inline-flex; align-items: center; border: 0; background: transparent; padding: 0; color: var(--on-surface-variant, inherit); cursor: pointer; }
+.logout-btn:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; border-radius: 4px; }
+.logout-btn .msym { font-size: 16px; }
+
+.login-screen { min-height: 100vh; display: grid; place-items: center; background: var(--surface-low); padding: var(--gutter-lg); }
+.login-card {
+  width: min(380px, 100%); display: flex; flex-direction: column; gap: var(--gutter-md);
+  background: var(--surface-lowest); border: 1px solid var(--border-subtle); border-radius: 12px; padding: var(--gutter-xl);
+}
+.login-card .btn { align-self: flex-start; }
+.login-error { color: var(--error, #b3261e); }
