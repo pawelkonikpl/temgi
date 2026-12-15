@@ -5,9 +5,10 @@ import { set, subscribe } from '../store.js';
 import { activeHuddlesItem } from './call-hooks.js';
 import { openFormDialog } from './form-dialog.js';
 import { openSprintForm, sprintItems } from './sprint-nav.js';
+import { squadOnline } from './squad-online.js';
 
 export function renderNav(root) {
-  subscribe(['view', 'boards', 'channels', 'board', 'channel', 'tasks', 'user', 'filter', 'activeCalls', 'sprints', 'sprint'], (s) => {
+  subscribe(['view', 'boards', 'channels', 'board', 'channel', 'tasks', 'user', 'filter', 'activeCalls', 'sprints', 'sprint', 'presence'], (s) => {
     const mine = s.tasks.filter((t) => s.user && t.assignee === s.user).length;
     mount(root,
       h('nav', { class: 'nav-section', 'aria-label': 'Workspace views' },
@@ -33,7 +34,8 @@ export function renderNav(root) {
           icon(b.slug === s.board ? 'view_kanban' : 'schedule', 'board-icon'),
           h('span', { class: 'label-lg truncate' }, b.name)))),
         'No boards yet'),
-      s.boards.length > 0 && section('Sprints', 'Add sprint', () => openSprintForm(s), sprintItems(s), 'No sprints yet'));
+      s.boards.length > 0 && section('Sprints', 'Add sprint', () => openSprintForm(s), sprintItems(s), 'No sprints yet'),
+      squadOnline(s));
   });
 }
 

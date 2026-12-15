@@ -1,7 +1,8 @@
 // Comments on a task (stored with the task, not posted to a channel) and the comment composer.
-import { h, initials } from '../dom.js';
+import { h } from '../dom.js';
 import { addComment } from '../actions.js';
 import { linkTaskKeys } from './message.js';
+import { presenceAvatar } from './presence-dot.js';
 import { dayAndTime } from '../time.js';
 import { toast } from '../toast.js';
 
@@ -16,7 +17,7 @@ export function comments(items, s) {
 
 function comment(c) {
   return h('article', { class: 'message' },
-    h('span', { class: 'avatar sz-32', title: c.author }, initials(c.author)),
+    presenceAvatar(c.author),
     h('div', { class: 'message-body' },
       h('div', { class: 'message-meta' },
         h('span', { class: 'label-lg' }, c.author),

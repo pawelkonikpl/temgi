@@ -30,6 +30,9 @@ ticket together with every conversation about it.
   can be linked to a board.
 - **Huddles.** One-click video calls per channel with camera, microphone and screen sharing over
   WebRTC (peer-to-peer, up to 6 people).
+- **Presence.** A dot on every avatar shows who is online, and "Squad online" in the left rail
+  lists them. Click your avatar to pick Online, In focus or Away and add a short note; idle tabs turn
+  Away after 10 minutes and a huddle shows as In huddle.
 - **MCP server.** Claude, or any MCP client, can list boards and tasks, read a task's full context
   as Markdown, post to chat and pin threads.
 
@@ -60,7 +63,7 @@ cargo run                        # migrations run on start; edit web/ and just r
 ```
 
 Smoke checks against a fresh database live in `scripts/` (`smoke-rest.sh`, then `smoke-mcp.sh`
-`smoke-details.sh` and `smoke-sprints.sh`).
+`smoke-details.sh` and `smoke-sprints.sh`; `node scripts/smoke-presence.mjs` checks the presence socket).
 
 ## Architecture
 
@@ -172,6 +175,8 @@ If clients reach the server by a host name other than localhost, add it to `MCP_
 | GET | `/calls` | `[{channel, participants}]` of every active huddle |
 | GET | `/call-config` | ICE servers for browsers |
 | GET (WebSocket) | `/channels/{name}/call/ws` | huddle signaling, see below |
+| GET | `/presence` | `[{name, status, text, since}]` of everyone online |
+| GET (WebSocket) | `/presence/ws` | presence, see below |
 
 #### Board columns
 
@@ -214,6 +219,23 @@ and `state {mic, cam, sharing}`; the server sends `welcome {peer_id, peers}`, `p
 
 - Browsers allow camera and microphone only on `localhost` or over HTTPS.
 - There is no TURN server yet, so peers behind strict NATs may fail to connect.
+
+### Presence
+
+Who has Temgi open right now. Like everything else it is keyed by the name typed in the top bar (no
+accounts yet), so several tabs with one name are one user. State lives in memory; after a restart
+clients reconnect by themselves (backing off from 2 s to 30 s).
+
+Statuses: `online`, `focus` and `away` are chosen by the user (kept in `localStorage`); `huddle` is
+shown while any of the user's tabs is in a call. A tab idle for 10 minutes sends `away` until the next
+input. When tabs disagree, the one that changed its status last wins.
+
+Socket protocol (`/presence/ws`, JSON, `type` field): the client sends `hello {name, status, text?,
+in_huddle?}` first, then `status {status, text?, in_huddle?}` and `ping` every 25 s; the server sends
+`snapshot {users}` after hello, `presence {user}` when someone comes online or changes status (a
+`status` change is echoed to its sender too), `offline {name}` when a user's last tab closes,
+`pong` and `error {code}` (`bad_request`, `validation`, `too_large`; messages are limited to 4 KB,
+`text` to 80 characters). A socket silent for 60 s is closed.
 
 ## License
 
