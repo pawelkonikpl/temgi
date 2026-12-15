@@ -1,6 +1,6 @@
 # Sprinty na tablicach
 
-Status: draft
+Status: approved
 
 ## Cel
 Makieta ma w lewym panelu sekcję „Sprints” i nagłówek sprintu („Dec 9 – Dec 20 · 18 of 34 pts completed”), a backend nie zna sprintów. Dodaję sprinty jako dane należące do tablicy, przypisywanie do nich zadań oraz widok tablicy zawężony do jednego sprintu. Kolumny dalej są konfigurowane per tablica.
