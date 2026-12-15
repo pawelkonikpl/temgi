@@ -12,6 +12,7 @@ are data in the database, configured through the API or the web UI, not code.
 docker compose up --build        # Postgres 16 + app on http://localhost:3000
 curl localhost:3000/health       # -> ok
 open http://localhost:3000/      # web UI
+./scripts/seed-demo.sh           # optional: demo channel #general with a conversation and tickets
 ```
 
 Locally without the app container: `docker compose up -d db`, copy `.env.example` to `.env`, then `cargo run`.

@@ -1,6 +1,6 @@
 # Dane demo: przykładowa rozmowa na świeżej bazie
 
-Status: draft
+Status: approved
 
 ## Cel
 Po `docker compose up --build` na pustej bazie aplikacja nie ma żadnego kanału, więc nie ma żadnej historii rozmów do obejrzenia. Zapis i odczyt wiadomości działają (sprawdzone: wiadomość wysłana przez REST jest widoczna w `#/channels/<nazwa>` po przeładowaniu strony). Jednym poleceniem chcemy móc wypełnić bazę przykładowym kanałem z rozmową, połączonym z tablicą i ticketami, żeby od razu było co oglądać i testować.
