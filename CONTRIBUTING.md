@@ -13,6 +13,8 @@ code.
 
 ## Set up
 
+`make setup && make dev` does all of this (run `make` to see every target). By hand:
+
 ```bash
 docker compose up -d db
 cp .env.example .env
