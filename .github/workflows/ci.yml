@@ -1,0 +1,107 @@
+# Checks every push to main and every pull request:
+# - rust: formatting, clippy and the API integration tests on a real Postgres;
+# - e2e: the Playwright UI tests against the built app and the dev Keycloak.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: temgi
+          POSTGRES_PASSWORD: temgi
+          POSTGRES_DB: temgi
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U temgi" --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      # #[sqlx::test] creates a fresh database per test through this connection.
+      DATABASE_URL: postgres://temgi:temgi@localhost:5432/temgi
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: temgi
+          POSTGRES_PASSWORD: temgi
+          POSTGRES_DB: temgi
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U temgi" --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgres://temgi:temgi@localhost:5432/temgi
+      APP_ORIGIN: http://localhost:3000
+      COOKIE_SECURE: "false"
+      OIDC_ISSUER: http://localhost:8080/realms/temgi
+      OIDC_CLIENT_ID: temgi-web
+      OIDC_CLIENT_SECRET: temgi-web-secret-change-me
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start the dev Keycloak
+        run: |
+          docker run -d --name keycloak -p 8080:8080 \
+            -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
+            -e KC_HOSTNAME=http://localhost:8080 \
+            -v "$PWD/keycloak/realm-temgi.json:/opt/keycloak/data/import/realm-temgi.json:ro" \
+            quay.io/keycloak/keycloak:26.7.5 start-dev --import-realm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - name: Install Playwright
+        working-directory: e2e
+        run: npm ci && npx playwright install --with-deps chromium
+      - name: Wait for Keycloak
+        run: timeout 180 bash -c 'until curl -sf http://localhost:8080/realms/temgi/.well-known/openid-configuration >/dev/null; do sleep 2; done'
+      - name: Start Temgi
+        run: |
+          nohup ./target/debug/temgi > temgi.log 2>&1 &
+          timeout 60 bash -c 'until curl -sf http://localhost:3000/health >/dev/null; do sleep 1; done'
+      - name: Run the UI tests
+        working-directory: e2e
+        run: npx playwright test
+      - name: Show the server logs
+        if: failure()
+        run: |
+          cat temgi.log
+          docker logs keycloak | tail -50
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 7

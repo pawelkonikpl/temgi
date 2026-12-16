@@ -1,0 +1,12 @@
+{
+  "name": "temgi-e2e",
+  "private": true,
+  "description": "Playwright UI tests of Temgi against a running app and the dev Keycloak",
+  "license": "MIT",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}
