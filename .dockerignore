@@ -1,3 +1,4 @@
 target
 .git
 .env
+e2e/node_modules

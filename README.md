@@ -63,10 +63,26 @@ cp .env.example .env
 cargo run                        # migrations run on start; edit web/ and just reload the browser
 ```
 
-Smoke checks against a fresh database live in `scripts/` (`smoke-rest.sh`, then `smoke-mcp.sh`
-`smoke-details.sh` and `smoke-sprints.sh`; `smoke-auth.sh` checks login, CSRF and tokens;
-`node scripts/smoke-presence.mjs` checks the presence socket). They sign in through the dev Keycloak
-with `scripts/dev-token.sh`, so Keycloak must be running.
+### Tests
+
+```bash
+docker compose up -d db                       # any Postgres 16 whose user may create databases
+DATABASE_URL=postgres://temgi:temgi@localhost:5432/temgi cargo test
+```
+
+`tests/` holds the API integration tests: each test gets a fresh, migrated database and a server on a
+random port, and signs in through a fake identity provider, so they need Postgres but not Keycloak.
+
+The Playwright UI tests in `e2e/` drive the real app and sign in through the dev Keycloak:
+
+```bash
+docker compose up -d db keycloak && cargo run  # app on :3000, Keycloak on :8080
+cd e2e && npm ci && npx playwright install chromium && npx playwright test
+```
+
+CI (`.github/workflows/ci.yml`) runs `cargo fmt --check`, `cargo clippy`, both test suites on every pull
+request. The older `scripts/smoke-*.sh` checks still work against a running stack (they get a token
+with `scripts/dev-token.sh`, so Keycloak must be running).
 
 ## Architecture
 
@@ -117,10 +133,10 @@ Contributions of any size are welcome: code, design, docs, bug reports or ideas.
 
 | Area | Idea | Where to start |
 |---|---|---|
-| Tests | Turn the `scripts/smoke-*.sh` checks into `cargo test` integration tests; there are no Rust tests yet | `src/domain/validate*.rs` is pure and easy to unit-test |
+| Tests | Unit tests for the pure validation in `src/domain/validate*.rs`, property tests for column replacement | `tests/` has the integration-test harness |
 | Tickets | Priority and story points on tickets (sprint progress counts tickets today) | `migrations/`, `src/domain/model.rs`, `web/js/views/task-details-card.js` |
 | Huddles | TURN server support so calls work behind strict NATs | `ICE_SERVERS`, `src/api/rest/calls.rs`, `docker-compose.yml` |
-| Dev experience | CI workflow: `cargo fmt --check`, `cargo clippy`, build, smoke scripts against Postgres | `.github/workflows/` (does not exist yet) |
+| Tests | Playwright tests for huddles (two browser contexts) and presence | `e2e/tests/` |
 
 ### Roadmap
 

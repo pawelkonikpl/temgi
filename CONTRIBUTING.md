@@ -53,8 +53,10 @@ Bug fixes and docs changes can skip the plan file; describe the problem in the p
   through MCP too; both call the same service.
 - **Never weaken a check to make it pass**: don't delete or loosen tests, don't skip them, don't
   swallow errors.
-- Run `cargo fmt` and `cargo clippy` before pushing, and the relevant `scripts/smoke-*.sh` against a
-  fresh database (`docker compose down -v && docker compose up -d`).
+- Run `cargo fmt`, `cargo clippy --all-targets` and `cargo test` before pushing (see
+  [Tests](README.md#tests)); CI runs them and the Playwright suite in `e2e/` on every pull request.
+- New API behaviour comes with an integration test in `tests/`, new UI behaviour with a Playwright
+  test in `e2e/tests/`.
 
 ## Pull requests
 
