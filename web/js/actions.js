@@ -118,6 +118,12 @@ async function reloadTaskContext() {
   if (get().taskKey === key) set({ taskContext: context });
 }
 
+/** Pins a finished huddle transcript to the open task. */
+export async function pinTranscript(transcriptId) {
+  await api.pinTranscript(get().taskKey, transcriptId);
+  await reloadTaskContext();
+}
+
 /** Saves task fields from the task view (status, assignee). */
 export async function updateTask(key, patch) {
   await api.updateTask(key, patch);

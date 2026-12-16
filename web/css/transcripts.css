@@ -1,0 +1,20 @@
+/* Huddle transcription: in-call banner, transcript dialog and the task-view panel. */
+.call-transcribing {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--gutter-sm);
+  padding: var(--gutter-sm) var(--gutter-md); border-radius: var(--radius-md);
+  background: var(--surface-lowest); border: 1px solid var(--border-subtle); color: var(--amber);
+}
+.call-transcribing .body-sm { flex-basis: 100%; }
+
+.transcript-dialog { width: min(720px, 94vw); }
+.transcript-head { display: flex; align-items: center; justify-content: space-between; gap: var(--gutter-sm); }
+.transcript-status-recording, .transcript-status-processing { color: var(--amber); }
+.transcript-status-done { color: var(--emerald); }
+.transcript-status-summary_failed { color: var(--error); }
+.transcript-summary, .transcript-segments { display: flex; flex-direction: column; gap: var(--gutter-xs); }
+.transcript-segments { max-height: 40vh; overflow-y: auto; }
+.transcript-pre { white-space: pre-wrap; }
+.transcript-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--gutter-sm); }
+.task-ref .msym { font-size: 16px; vertical-align: -3px; margin-right: 2px; }
+
+button.linked-item { width: 100%; text-align: left; font: inherit; border: 0; cursor: pointer; }

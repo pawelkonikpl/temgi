@@ -63,6 +63,10 @@ jobs:
       OIDC_ISSUER: http://localhost:8080/realms/temgi
       OIDC_CLIENT_ID: temgi-web
       OIDC_CLIENT_SECRET: temgi-web-secret-change-me
+      # Transcription against the fake speech server of e2e/fake-speech.mjs.
+      STT_URL: http://localhost:8099/v1
+      OLLAMA_URL: http://localhost:8099
+      TRANSCRIPT_GRACE_SECS: "1"
     steps:
       - uses: actions/checkout@v7
       - name: Start the dev Keycloak
@@ -87,6 +91,7 @@ jobs:
         run: timeout 180 bash -c 'until curl -sf http://localhost:8080/realms/temgi/.well-known/openid-configuration >/dev/null; do sleep 2; done'
       - name: Start Temgi
         run: |
+          nohup node e2e/fake-speech.mjs > fake-speech.log 2>&1 &
           nohup ./target/debug/temgi > temgi.log 2>&1 &
           timeout 60 bash -c 'until curl -sf http://localhost:3000/health >/dev/null; do sleep 1; done'
       - name: Run the UI tests

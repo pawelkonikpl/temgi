@@ -46,6 +46,10 @@ services:
       OIDC_INTERNAL_URL: http://keycloak:8080/realms/temgi
       OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-temgi-web}
       OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-temgi-web-secret-change-me}
+      # Transcription stays off until both are set, e.g. http://speaches:8000/v1 and http://ollama:11434.
+      STT_URL: ${STT_URL:-}
+      STT_LANGUAGE: ${STT_LANGUAGE:-en}
+      OLLAMA_URL: ${OLLAMA_URL:-}
     ports:
       - "3000:3000"
     depends_on:
@@ -54,5 +58,24 @@ services:
       keycloak:
         condition: service_started
 
+  # Optional local speech stack for huddle transcription: docker compose --profile transcription up -d
+  speaches:
+    image: ghcr.io/speaches-ai/speaches:latest-cpu
+    profiles: [transcription]
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - hf-hub-cache:/home/ubuntu/.cache/huggingface/hub
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: [transcription]
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama:/root/.ollama
+
 volumes:
   pgdata:
+  hf-hub-cache:
+  ollama:
