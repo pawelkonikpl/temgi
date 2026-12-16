@@ -1,4 +1,4 @@
-use temgi::{AppOptions, build_app, config::Config, infra::postgres};
+use temgi::{AppOptions, ServerOptions, build_app, config::Config, infra::postgres};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -8,9 +8,11 @@ async fn main() -> anyhow::Result<()> {
     let config = Config::from_env()?;
     let pool = postgres::connect(&config.database_url).await?;
     let options = AppOptions {
-        mcp_allowed_hosts: config.mcp_allowed_hosts,
-        web_dir: config.web_dir,
-        ice_servers: config.ice_servers,
+        server: ServerOptions {
+            mcp_allowed_hosts: config.mcp_allowed_hosts,
+            web_dir: config.web_dir,
+            ice_servers: config.ice_servers,
+        },
         auth: config.auth,
     };
     let app = build_app(pool, options)?;

@@ -22,18 +22,31 @@ use crate::infra::postgres::{
 };
 use crate::service::{AuthService, LiveRegistries, Services, SessionPolicy};
 
-/// Everything `build_app` needs besides the database pool.
-pub struct AppOptions {
+/// Server settings `build_app` needs besides the database pool and authentication.
+pub struct ServerOptions {
     pub mcp_allowed_hosts: Vec<String>,
     pub web_dir: String,
     /// STUN/TURN URLs handed to browsers for calls.
     pub ice_servers: Vec<String>,
+}
+
+/// Everything `build_app` needs besides the database pool.
+pub struct AppOptions {
+    pub server: ServerOptions,
     pub auth: AuthConfig,
 }
 
-/// Wires repositories, services, both API layers and the static web UI into one router.
-/// Everything but `/health`, `/auth/*` and the static UI requires a signed-in user.
+/// Wires repositories, services, both API layers and the static web UI into one router,
+/// signing users in through the configured OpenID Connect provider.
 pub fn build_app(pool: PgPool, options: AppOptions) -> anyhow::Result<Router> {
+    let auth = auth_state(options.auth)?;
+    Ok(build_router(pool, options.server, auth))
+}
+
+/// `build_app` with a ready-made authentication state, so tests can sign users in through a
+/// fake identity provider. Everything but `/health`, `/auth/*` and the static UI requires a
+/// signed-in user.
+pub fn build_router(pool: PgPool, server: ServerOptions, auth: AuthState) -> Router {
     let services = Services::new(
         Arc::new(PgTaskRepo::new(pool.clone())),
         Arc::new(PgChatRepo::new(pool.clone())),
@@ -44,20 +57,19 @@ pub fn build_app(pool: PgPool, options: AppOptions) -> anyhow::Result<Router> {
             rooms: Arc::new(MemoryCallRooms::new()),
             presence: Arc::new(MemoryPresence::new()),
         },
-        options.ice_servers,
+        server.ice_servers,
     );
-    let auth = auth_state(options.auth)?;
     let protected = api::rest::router(services.clone())
         .nest_service(
             "/mcp",
-            api::mcp::service(services, options.mcp_allowed_hosts),
+            api::mcp::service(services, server.mcp_allowed_hosts),
         )
         .layer(from_fn_with_state(auth.clone(), require_user));
-    Ok(Router::new()
+    Router::new()
         .route("/health", axum::routing::get(|| async { "ok" }))
         .merge(api::auth::router(auth))
         .merge(protected)
-        .fallback_service(ServeDir::new(options.web_dir)))
+        .fallback_service(ServeDir::new(server.web_dir))
 }
 
 fn auth_state(config: AuthConfig) -> anyhow::Result<AuthState> {
