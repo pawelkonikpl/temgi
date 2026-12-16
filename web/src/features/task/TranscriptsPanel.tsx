@@ -71,7 +71,7 @@ function PinnedItem({ transcript: t }: { transcript: Transcript }) {
   return (
     <button className="linked-item" type="button" onClick={() => openTranscript(t.id)}>
       <div className="linked-item-main">
-        <Icon name="subtitles" className="text-muted" />
+        <Icon name="subtitles" className="text-secondary" />
         <div>
           <p className="label-lg truncate">{`#${t.channel} · ${new Date(t.started_at).toLocaleString()}`}</p>
           <p className="label-md text-muted truncate">{firstLine(t.summary) ?? `${t.segments.length} segments`}</p>
