@@ -1,0 +1,20 @@
+/* Priority badge and label chips (task-fields.js). */
+.label-chip {
+  display: inline-flex; align-items: center; gap: 2px; padding: 0 var(--gutter-sm); border-radius: 9999px;
+  background: var(--surface-container); color: var(--on-surface-variant);
+  font: 500 12px/20px var(--font-mono);
+}
+.label-more { font-family: var(--font-body); }
+.label-remove {
+  border: 0; background: none; padding: 0 2px; cursor: pointer; color: var(--outline); font: inherit;
+}
+.label-remove:hover { color: var(--error); }
+.label-editor { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--gutter-xs); max-width: 220px; }
+.details-row .label-input { max-width: 110px; }
+.card-labels { display: flex; flex-wrap: wrap; gap: var(--gutter-xs); }
+.priority-badge { display: inline-flex; align-items: center; gap: 2px; }
+.priority-badge .msym { font-size: 16px; }
+body.no-icons .priority-badge .msym { display: none; }
+.priority-low { color: var(--outline); }
+.priority-high { color: var(--amber); }
+.priority-urgent { color: var(--error); font-weight: 600; }

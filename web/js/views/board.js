@@ -8,6 +8,7 @@ import { card } from './card.js';
 import { openColumnsDialog } from './columns-dialog.js';
 import { openFormDialog } from './form-dialog.js';
 import { openBoardForm } from './nav.js';
+import { PRIORITIES } from './task-fields.js';
 import { sprintHeadText, sprintNotFound, sprintStateButton } from './sprint-header.js';
 
 export function renderBoard(root) {
@@ -116,9 +117,10 @@ function openTaskForm(board, status) {
         name: 'status', label: 'Column', type: 'select', value: status ?? board.columns[0]?.key,
         options: board.columns.map((c) => ({ value: c.key, label: c.name })),
       },
+      { name: 'priority', label: 'Priority', type: 'select', value: 'medium', options: PRIORITIES },
     ],
     onSubmit: (v) => createTask({
-      title: v.title, description: v.description, status: v.status,
+      title: v.title, description: v.description, status: v.status, priority: v.priority,
       assignee: v.assignee.trim() || null,
     }),
   });

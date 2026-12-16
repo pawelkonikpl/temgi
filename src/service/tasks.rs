@@ -4,8 +4,8 @@ use chrono::Utc;
 
 use super::sprints::{assignable_sprint, check_sprint_filter};
 use crate::domain::{
-    Board, BoardRepo, DomainError, DomainResult, NewTask, SprintRepo, Task, TaskFilter, TaskKey,
-    TaskPatch, TaskRepo, validate_new_task, validate_patch,
+    Board, BoardRepo, DomainError, DomainResult, NewTask, Priority, SprintRepo, Task, TaskFilter,
+    TaskKey, TaskPatch, TaskRepo, normalize_labels, not_null, validate_new_task, validate_patch,
 };
 
 #[derive(Clone)]
@@ -30,6 +30,7 @@ impl TaskService {
 
     pub async fn create(&self, mut task: NewTask) -> DomainResult<Task> {
         validate_new_task(&task)?;
+        let (priority, labels) = new_task_fields(&mut task)?;
         if task.board.trim().is_empty() {
             return Err(DomainError::Validation("board is required".into()));
         }
@@ -43,6 +44,8 @@ impl TaskService {
         task.sprint = assignable_sprint(self.sprints.as_ref(), &board.slug, &sprint)
             .await?
             .map(|id| id.to_string());
+        task.priority = Some(Some(priority.as_str().to_string()));
+        task.labels = Some(Some(labels));
         task.board = board.slug;
         task.status = Some(status);
         task.title = task.title.trim().to_string();
@@ -77,7 +80,17 @@ impl TaskService {
 
     pub async fn update(&self, key: &str, patch: TaskPatch) -> DomainResult<Task> {
         validate_patch(&patch)?;
+        let priority = parse_priority(not_null("priority", patch.priority)?)?;
+        let labels = not_null("labels", patch.labels)?
+            .map(|raw| normalize_labels(&raw))
+            .transpose()?;
         let mut task = self.get(key).await?;
+        if let Some(priority) = priority {
+            task.priority = priority;
+        }
+        if let Some(labels) = labels {
+            task.labels = labels;
+        }
         if let Some(title) = patch.title {
             task.title = title.trim().to_string();
         }
@@ -97,6 +110,20 @@ impl TaskService {
         task.updated_at = Utc::now();
         self.repo.update(&task).await
     }
+}
+
+/// Validates the new task's priority and labels (before any lookup, so bad input is a 400).
+fn new_task_fields(task: &mut NewTask) -> DomainResult<(Priority, Vec<String>)> {
+    let priority = parse_priority(not_null("priority", task.priority.take())?)?.unwrap_or_default();
+    let labels = match not_null("labels", task.labels.take())? {
+        Some(raw) => normalize_labels(&raw)?,
+        None => Vec::new(),
+    };
+    Ok((priority, labels))
+}
+
+fn parse_priority(raw: Option<String>) -> DomainResult<Option<Priority>> {
+    raw.map(|p| p.parse()).transpose()
 }
 
 fn first_column(board: &Board) -> DomainResult<String> {

@@ -9,8 +9,10 @@ use rmcp::{
 use serde::Deserialize;
 use uuid::Uuid;
 
-use crate::domain::{CurrentUser, NewMessage, PinOutcome, TaskFilter};
-use crate::service::{Services, render_boards, render_context, render_sprints};
+use crate::domain::{
+    CurrentUser, DomainError, NewMessage, PinOutcome, TaskFilter, normalize_label,
+};
+use crate::service::{Services, render_boards, render_context, render_sprints, render_task_list};
 
 #[derive(Clone)]
 pub struct TemgiMcp {
@@ -31,6 +33,10 @@ pub struct ListTasksArgs {
     pub status: Option<String>,
     /// Optional sprint id of that board (see list_sprints); requires `board`.
     pub sprint: Option<String>,
+    /// Optional priority: low, medium, high or urgent.
+    pub priority: Option<String>,
+    /// Optional label, e.g. "bug"; only tasks carrying it.
+    pub label: Option<String>,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -108,7 +114,9 @@ impl TemgiMcp {
         Ok(render_sprints(&sprints))
     }
 
-    #[tool(description = "List Temgi tasks with key, board, status and assignee.")]
+    #[tool(
+        description = "List Temgi tasks with key, board, status, assignee, priority and labels."
+    )]
     async fn list_tasks(
         &self,
         Parameters(args): Parameters<ListTasksArgs>,
@@ -122,6 +130,18 @@ impl TemgiMcp {
             board: args.board,
             status: args.status,
             sprint,
+            priority: args
+                .priority
+                .as_deref()
+                .map(str::parse)
+                .transpose()
+                .map_err(|e: DomainError| e.to_string())?,
+            label: args
+                .label
+                .as_deref()
+                .map(normalize_label)
+                .transpose()
+                .map_err(|e| e.to_string())?,
         };
         let tasks = self
             .services
@@ -129,20 +149,7 @@ impl TemgiMcp {
             .list(filter)
             .await
             .map_err(|e| e.to_string())?;
-        if tasks.is_empty() {
-            return Ok("No tasks.".into());
-        }
-        let lines: Vec<String> = tasks
-            .iter()
-            .map(|t| {
-                let who = t.assignee.as_deref().unwrap_or("unassigned");
-                format!(
-                    "- {} [{} / {}] {} ({who})",
-                    t.key, t.board, t.status_name, t.title
-                )
-            })
-            .collect();
-        Ok(lines.join("\n"))
+        Ok(render_task_list(&tasks))
     }
 
     #[tool(

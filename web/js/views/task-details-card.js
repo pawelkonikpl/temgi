@@ -1,5 +1,5 @@
 // "Details" card of the task view: status from the board's configured columns, assignee,
-// board and channel. Fields the backend does not have (priority, points, labels) are not shown.
+// board and channel. Priority, labels and sprint come in as extra rows (registerDetailsRow).
 import { h, initials } from '../dom.js';
 import { updateTask } from '../actions.js';
 import { toast } from '../toast.js';

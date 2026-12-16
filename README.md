@@ -24,7 +24,7 @@ ticket together with every conversation about it.
 
 - **Boards with your own columns.** Columns (and so the valid statuses) are data, not code: rename,
   reorder, add or remove them from the UI or the API. Drag tickets between columns.
-- **Tickets with real context.** Description, acceptance criteria you can tick off, comments, and
+- **Tickets with real context.** Priority, labels, description, acceptance criteria you can tick off, comments, and
   "linked work": chat threads pinned to the ticket.
 - **Team chat.** Channels with threads; mentioning `TEM-3` shows an inline ticket preview. A channel
   can be linked to a board.
@@ -134,7 +134,7 @@ Contributions of any size are welcome: code, design, docs, bug reports or ideas.
 | Area | Idea | Where to start |
 |---|---|---|
 | Tests | Unit tests for the pure validation in `src/domain/validate*.rs`, property tests for column replacement | `tests/` has the integration-test harness |
-| Tickets | Priority and story points on tickets (sprint progress counts tickets today) | `migrations/`, `src/domain/model.rs`, `web/js/views/task-details-card.js` |
+| Tickets | Board filter chips for priority and labels, sorting a column by priority | `web/js/filters.js`, `web/js/views/task-fields.js` |
 | Huddles | TURN server support so calls work behind strict NATs | `ICE_SERVERS`, `src/api/rest/calls.rs`, `docker-compose.yml` |
 | Tests | Playwright tests for huddles (two browser contexts) and presence | `e2e/tests/` |
 
@@ -176,7 +176,7 @@ Streamable HTTP endpoint: `http://localhost:3000/mcp`. It needs `Authorization: 
 from Keycloak with audience `temgi` (`scripts/dev-token.sh` in development); without one it answers 401
 pointing at `/.well-known/oauth-protected-resource`. `post_message` posts as the token's user.
 
-Tools: `list_boards`, `list_sprints(board)`, `list_tasks(board?, status?, sprint?)`, `get_task_context`, `post_message`, `pin_thread`.
+Tools: `list_boards`, `list_sprints(board)`, `list_tasks(board?, status?, sprint?, priority?, label?)`, `get_task_context`, `post_message`, `pin_thread`.
 If clients reach the server by a host name other than localhost, add it to `MCP_ALLOWED_HOSTS`.
 
 ### REST
@@ -190,8 +190,8 @@ If clients reach the server by a host name other than localhost, add it to `MCP_
 | GET | `/sprints` | sprints of every board, grouped by board |
 | POST / GET | `/boards/{slug}/sprints` | `{name, start_date, end_date, state?}` (dates `YYYY-MM-DD`) |
 | GET / PATCH | `/sprints/{id}` | `{name?, start_date?, end_date?, state?}` |
-| POST / GET | `/tasks` (`?board=&status=&sprint=`; `status` and `sprint` need `board`) | `{board, title, description?, assignee?, status?, sprint?}` |
-| GET / PATCH | `/tasks/{key}` | `{title?, description?, status?, assignee?, sprint?}` (`sprint: ""` removes) |
+| POST / GET | `/tasks` (`?board=&status=&sprint=&priority=&label=`; `status` and `sprint` need `board`) | `{board, title, description?, assignee?, status?, sprint?, priority?, labels?}` |
+| GET / PATCH | `/tasks/{key}` | `{title?, description?, status?, assignee?, sprint?, priority?, labels?}` (`sprint: ""` removes, `labels` replaces the list) |
 | GET / POST | `/tasks/{key}/criteria` | `{text}` – acceptance criteria, max 50 per task |
 | PATCH / DELETE | `/tasks/{key}/criteria/{id}` | `{text?, done?}` |
 | GET / POST | `/tasks/{key}/comments` | `{body}` (the author is the signed-in user) |
@@ -205,6 +205,12 @@ If clients reach the server by a host name other than localhost, add it to `MCP_
 | GET (WebSocket) | `/channels/{name}/call/ws` | huddle signaling, see below |
 | GET | `/presence` | `[{id, name, status, text, since}]` of everyone online |
 | GET (WebSocket) | `/presence/ws` | presence, see below |
+
+#### Priority and labels
+
+`priority` is `low`, `medium` (default), `high` or `urgent`. `labels` is a list of up to 10 tags of
+`a-z`, `0-9` and `-` (1-30 characters); they are trimmed and lower-cased, and duplicates merge, so
+`["Bug", "bug "]` is stored as `["bug"]`. `?label=` matches a whole label (`bug`, not `bugfix`).
 
 #### Board columns
 

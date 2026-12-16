@@ -5,7 +5,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use super::DomainError;
+use super::{DomainError, Priority, nullable};
 
 const TASK_KEY_PREFIX: &str = "TEM-";
 
@@ -45,6 +45,9 @@ pub struct Task {
     pub assignee: Option<String>,
     /// Id of the sprint (of the same board) the task is in, if any.
     pub sprint: Option<Uuid>,
+    pub priority: Priority,
+    /// Normalized labels (`normalize_labels`), in first-occurrence order.
+    pub labels: Vec<String>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }
@@ -63,6 +66,13 @@ pub struct NewTask {
     pub status: Option<String>,
     /// Sprint id (string so a malformed id gives 400); blank or omitted means none.
     pub sprint: Option<String>,
+    /// `low|medium|high|urgent`; omitted means `medium`, `null` is rejected. The service
+    /// replaces it with the canonical value before the repository sees it.
+    #[serde(default, deserialize_with = "nullable")]
+    pub priority: Option<Option<String>>,
+    /// Omitted means none; the service replaces it with the normalized list.
+    #[serde(default, deserialize_with = "nullable")]
+    pub labels: Option<Option<Vec<String>>>,
 }
 
 /// Filter for listing tasks; a status is only meaningful within a board.
@@ -72,6 +82,9 @@ pub struct TaskFilter {
     pub status: Option<String>,
     /// Only tasks of this sprint; requires `board`.
     pub sprint: Option<Uuid>,
+    pub priority: Option<Priority>,
+    /// Only tasks carrying this (normalized) label.
+    pub label: Option<String>,
 }
 
 /// Partial update; `None` leaves the field unchanged.
@@ -83,6 +96,12 @@ pub struct TaskPatch {
     pub assignee: Option<String>,
     /// Sprint id; `""` takes the task out of its sprint.
     pub sprint: Option<String>,
+    /// `null` is rejected; omitted leaves it unchanged.
+    #[serde(default, deserialize_with = "nullable")]
+    pub priority: Option<Option<String>>,
+    /// Replaces the whole list; `[]` clears it, `null` is rejected.
+    #[serde(default, deserialize_with = "nullable")]
+    pub labels: Option<Option<Vec<String>>>,
 }
 
 #[derive(Debug, Clone, Serialize)]
