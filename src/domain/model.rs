@@ -152,6 +152,8 @@ pub struct TaskContext {
     pub threads: Vec<Thread>,
     pub criteria: Vec<super::Criterion>,
     pub comments: Vec<super::Comment>,
+    /// Huddle transcripts pinned to the task, with their text.
+    pub transcripts: Vec<super::Transcript>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

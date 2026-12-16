@@ -39,15 +39,22 @@ pub async fn upgrade(
     ws: WebSocketUpgrade,
 ) -> Response {
     ws.max_message_size(MAX_FRAME_BYTES)
-        .on_upgrade(move |socket| run(socket, s.calls, channel, user))
+        .on_upgrade(move |socket| run(socket, s, channel, user))
 }
 
-async fn run(mut socket: WebSocket, calls: CallService, channel: String, user: CurrentUser) {
+async fn run(mut socket: WebSocket, services: Services, channel: String, user: CurrentUser) {
+    let calls = services.calls.clone();
     let (tx, mut rx) = mpsc::unbounded_channel();
     let Some(me) = handshake(&mut socket, &calls, &channel, &user, tx).await else {
         let _ = socket.send(Message::Close(None)).await;
         return;
     };
+    if let Some(note) = services.transcripts.welcome_note(&channel).await
+        && send(&mut socket, &note).await.is_err()
+    {
+        leave(&services, &channel, me.peer_id).await;
+        return;
+    }
     loop {
         tokio::select! {
             incoming = socket.recv() => match incoming {
@@ -67,7 +74,15 @@ async fn run(mut socket: WebSocket, calls: CallService, channel: String, user: C
             },
         }
     }
-    calls.leave(&channel, me.peer_id);
+    leave(&services, &channel, me.peer_id).await;
+}
+
+/// Leaves the room; the last one out stops a running transcription.
+async fn leave(services: &Services, channel: &str, peer_id: uuid::Uuid) {
+    services.calls.leave(channel, peer_id);
+    if services.calls.active().iter().all(|c| c.channel != channel) {
+        services.transcripts.room_closed(channel).await;
+    }
 }
 
 /// Waits for `join`, registers the participant and sends `welcome`.
@@ -93,10 +108,7 @@ async fn handshake(
         },
         _ => return None,
     };
-    match calls
-        .join(channel, &user.name, Arc::new(ChannelOutbox(tx)))
-        .await
-    {
+    match calls.join(channel, user, Arc::new(ChannelOutbox(tx))).await {
         Ok((me, peers)) => {
             let welcome = ServerMsg::Welcome {
                 peer_id: me.peer_id,

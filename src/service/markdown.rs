@@ -34,6 +34,7 @@ pub fn render_context(ctx: &TaskContext) -> String {
     }
     render_criteria(&mut out, &ctx.criteria);
     render_comments(&mut out, &ctx.comments);
+    super::markdown_transcripts::render_pinned_transcripts(&mut out, &ctx.transcripts);
     out.push_str("## Pinned threads\n\n");
     if ctx.threads.is_empty() {
         out.push_str("No pinned threads.\n");

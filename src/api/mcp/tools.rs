@@ -2,17 +2,21 @@ use axum::http::request::Parts;
 use rmcp::{
     ServerHandler,
     handler::server::{tool::Extension, wrapper::Parameters},
-    schemars,
-    schemars::JsonSchema,
     tool, tool_handler, tool_router,
 };
-use serde::Deserialize;
 use uuid::Uuid;
 
+use super::args::{
+    BoardArgs, ChannelArgs, ListTasksArgs, PinThreadArgs, PinTranscriptArgs, PostMessageArgs,
+    TaskKeyArgs, TranscriptArgs,
+};
 use crate::domain::{
     CurrentUser, DomainError, NewMessage, PinOutcome, TaskFilter, normalize_label,
 };
-use crate::service::{Services, render_boards, render_context, render_sprints, render_task_list};
+use crate::service::{
+    Services, render_boards, render_context, render_sprints, render_task_list, render_transcript,
+    render_transcript_list,
+};
 
 #[derive(Clone)]
 pub struct TemgiMcp {
@@ -23,50 +27,6 @@ impl TemgiMcp {
     pub fn new(services: Services) -> Self {
         Self { services }
     }
-}
-
-#[derive(Deserialize, JsonSchema)]
-pub struct ListTasksArgs {
-    /// Optional board slug; list_boards shows the boards.
-    pub board: Option<String>,
-    /// Optional column key of that board; requires `board`.
-    pub status: Option<String>,
-    /// Optional sprint id of that board (see list_sprints); requires `board`.
-    pub sprint: Option<String>,
-    /// Optional priority: low, medium, high or urgent.
-    pub priority: Option<String>,
-    /// Optional label, e.g. "bug"; only tasks carrying it.
-    pub label: Option<String>,
-}
-
-#[derive(Deserialize, JsonSchema)]
-pub struct BoardArgs {
-    /// Board slug; list_boards shows the boards.
-    pub board: String,
-}
-
-#[derive(Deserialize, JsonSchema)]
-pub struct TaskKeyArgs {
-    /// Task key, e.g. TEM-1.
-    pub task_key: String,
-}
-
-#[derive(Deserialize, JsonSchema)]
-pub struct PostMessageArgs {
-    /// Channel name, e.g. backend.
-    pub channel: String,
-    /// Message text.
-    pub body: String,
-    /// Root message id to reply in its thread; omit to start a new thread.
-    pub parent_id: Option<String>,
-}
-
-#[derive(Deserialize, JsonSchema)]
-pub struct PinThreadArgs {
-    /// Task key, e.g. TEM-1.
-    pub task_key: String,
-    /// Id of the thread's root message.
-    pub message_id: String,
 }
 
 /// The user the auth guard put on the HTTP request that carried this tool call.
@@ -216,6 +176,42 @@ impl TemgiMcp {
             PinOutcome::AlreadyPinned => {
                 format!("Thread {id} was already pinned to {}", args.task_key)
             }
+        })
+    }
+
+    #[tool(description = "List the huddle transcripts of a channel, newest first, with their ids.")]
+    async fn list_transcripts(
+        &self,
+        Parameters(args): Parameters<ChannelArgs>,
+    ) -> Result<String, String> {
+        let list = self.services.transcripts.list(&args.channel).await;
+        Ok(render_transcript_list(&list.map_err(|e| e.to_string())?))
+    }
+
+    #[tool(
+        description = "Read a huddle transcript: its summary (decisions, action items) and every utterance."
+    )]
+    async fn get_transcript(
+        &self,
+        Parameters(args): Parameters<TranscriptArgs>,
+    ) -> Result<String, String> {
+        let id = parse_id("transcript_id", &args.transcript_id)?;
+        let t = self.services.transcripts.get(id).await;
+        Ok(render_transcript(&t.map_err(|e| e.to_string())?))
+    }
+
+    #[tool(
+        description = "Pin a finished huddle transcript to a task so it becomes part of the task context."
+    )]
+    async fn pin_transcript(
+        &self,
+        Parameters(args): Parameters<PinTranscriptArgs>,
+    ) -> Result<String, String> {
+        let id = parse_id("transcript_id", &args.transcript_id)?;
+        let created = self.services.transcripts.pin(&args.task_key, id).await;
+        Ok(match created.map_err(|e| e.to_string())? {
+            true => format!("Pinned transcript {id} to {}", args.task_key),
+            false => format!("Transcript {id} was already pinned to {}", args.task_key),
         })
     }
 }

@@ -24,7 +24,14 @@ pub async fn active(State(s): State<Services>) -> Json<Vec<ActiveCall>> {
     Json(s.calls.active())
 }
 
-/// `GET /call-config`: ICE servers in the shape `RTCPeerConnection` expects.
+/// How long each recorded chunk of a participant's microphone lasts.
+const CHUNK_SECONDS: u32 = 15;
+
+/// `GET /call-config`: ICE servers in the shape `RTCPeerConnection` expects, and whether
+/// huddles can be transcribed.
 pub async fn config(State(s): State<Services>) -> Json<Value> {
-    Json(json!({ "ice_servers": [{ "urls": s.calls.ice_servers() }] }))
+    Json(json!({
+        "ice_servers": [{ "urls": s.calls.ice_servers() }],
+        "transcription": { "enabled": s.transcripts.enabled(), "chunk_seconds": CHUNK_SECONDS },
+    }))
 }

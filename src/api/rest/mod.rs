@@ -10,6 +10,7 @@ mod presence;
 mod presence_ws;
 mod sprints;
 mod tasks;
+mod transcripts;
 
 use axum::{
     Router,
@@ -53,6 +54,21 @@ pub fn router(services: Services) -> Router {
         .route("/channels/{name}/call/ws", get(call_ws::upgrade))
         .route("/calls", get(calls::active))
         .route("/call-config", get(calls::config))
+        .route(
+            "/channels/{name}/call/transcript",
+            post(transcripts::switch),
+        )
+        .route(
+            "/channels/{name}/call/transcript/chunks",
+            post(transcripts::chunk).layer(transcripts::chunk_body_limit()),
+        )
+        .route("/channels/{name}/transcripts", get(transcripts::list))
+        .route("/transcripts/{id}", get(transcripts::get))
+        .route(
+            "/transcripts/{id}/summary",
+            post(transcripts::retry_summary),
+        )
+        .route("/tasks/{key}/transcripts", post(transcripts::pin))
         .route("/presence", get(presence::list))
         .route("/presence/ws", get(presence_ws::upgrade))
         .route(

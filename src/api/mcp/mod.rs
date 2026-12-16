@@ -1,5 +1,6 @@
 //! MCP server exposing Temgi task context to LLM clients over streamable HTTP.
 
+mod args;
 mod tools;
 
 use std::sync::Arc;

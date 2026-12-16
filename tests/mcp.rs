@@ -21,10 +21,13 @@ async fn lists_every_tool(pool: PgPool) {
     names.sort_unstable();
     let expected = [
         "get_task_context",
+        "get_transcript",
         "list_boards",
         "list_sprints",
         "list_tasks",
+        "list_transcripts",
         "pin_thread",
+        "pin_transcript",
         "post_message",
     ];
     assert_eq!(names, expected);

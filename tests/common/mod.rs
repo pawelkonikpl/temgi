@@ -5,6 +5,8 @@
 #![allow(dead_code)] // each test binary uses a different part of the harness
 
 pub mod fake_idp;
+pub mod fake_speech;
+pub mod huddle;
 pub mod mcp;
 
 use std::sync::Arc;
@@ -13,6 +15,7 @@ use reqwest::{Method, StatusCode};
 use serde_json::Value;
 use sqlx::PgPool;
 use temgi::api::auth::{AuthState, CookieSettings};
+use temgi::config_speech::SpeechOptions;
 use temgi::domain::SystemClock;
 use temgi::infra::memory::MemorySessions;
 use temgi::service::{AuthService, SessionPolicy};
@@ -43,12 +46,18 @@ impl Reply {
 }
 
 pub async fn spawn(pool: PgPool) -> TestApp {
+    spawn_with(pool, SpeechOptions::default()).await
+}
+
+/// A server with the given transcription engines.
+pub async fn spawn_with(pool: PgPool, speech: SpeechOptions) -> TestApp {
     let server = ServerOptions {
         mcp_allowed_hosts: vec!["localhost".into(), "127.0.0.1".into()],
         web_dir: "web".into(),
         ice_servers: vec!["stun:stun.example:3478".into()],
+        speech,
     };
-    let app = build_router(pool, server, auth_state());
+    let app = build_router(pool, server, auth_state()).unwrap();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
     tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });

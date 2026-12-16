@@ -12,6 +12,7 @@ async fn main() -> anyhow::Result<()> {
             mcp_allowed_hosts: config.mcp_allowed_hosts,
             web_dir: config.web_dir,
             ice_servers: config.ice_servers,
+            speech: config.speech,
         },
         auth: config.auth,
     };

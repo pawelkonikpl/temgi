@@ -4,8 +4,8 @@ use serde_json::Value;
 use uuid::Uuid;
 
 use crate::domain::{
-    ActiveCall, CallRooms, ChatRepo, DomainResult, MediaState, Participant, PeerOutbox, ServerMsg,
-    validate_participant_name,
+    ActiveCall, CallRooms, ChatRepo, CurrentUser, DomainResult, MediaState, Participant,
+    PeerOutbox, ServerMsg, validate_participant_name,
 };
 
 /// Huddle use cases: joining a channel's call and relaying signaling inside it.
@@ -39,14 +39,15 @@ impl CallService {
     pub async fn join(
         &self,
         channel: &str,
-        name: &str,
+        user: &CurrentUser,
         outbox: Arc<dyn PeerOutbox>,
     ) -> DomainResult<(Participant, Vec<Participant>)> {
-        let name = validate_participant_name(name)?;
+        let name = validate_participant_name(&user.name)?;
         self.chat.channel_by_name(channel).await?;
         let me = Participant {
             peer_id: Uuid::new_v4(),
             name,
+            user_id: user.id.clone(),
             state: MediaState::default(),
         };
         let others = self.rooms.join(channel, me.clone(), outbox)?;
@@ -81,6 +82,19 @@ impl CallService {
     pub async fn participants(&self, channel: &str) -> DomainResult<Vec<Participant>> {
         self.chat.channel_by_name(channel).await?;
         Ok(self.rooms.participants(channel))
+    }
+
+    /// Whether the user has at least one participant in the channel's room.
+    pub fn is_in_room(&self, channel: &str, user_id: &str) -> bool {
+        self.rooms
+            .participants(channel)
+            .iter()
+            .any(|p| p.user_id == user_id)
+    }
+
+    /// Sends a message to every participant of the room.
+    pub fn broadcast_all(&self, channel: &str, msg: ServerMsg) {
+        self.rooms.broadcast(channel, Uuid::nil(), msg);
     }
 
     pub fn active(&self) -> Vec<ActiveCall> {

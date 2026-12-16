@@ -1,5 +1,6 @@
 use anyhow::Context;
 
+use crate::config_speech::SpeechOptions;
 use crate::infra::oidc::OidcSettings;
 
 /// Runtime configuration read from environment variables.
@@ -13,6 +14,7 @@ pub struct Config {
     /// STUN/TURN URLs for calls (`ICE_SERVERS`, comma-separated).
     pub ice_servers: Vec<String>,
     pub auth: AuthConfig,
+    pub speech: SpeechOptions,
 }
 
 /// Login through an OpenID Connect provider (Keycloak).
@@ -93,6 +95,7 @@ impl Config {
             web_dir,
             ice_servers,
             auth: AuthConfig::from_env()?,
+            speech: SpeechOptions::from_env()?,
         })
     }
 }
