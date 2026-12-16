@@ -80,6 +80,10 @@ docker compose up -d db keycloak && cargo run  # app on :3000, Keycloak on :8080
 cd e2e && npm ci && npx playwright install chromium && npx playwright test
 ```
 
+The transcription UI tests run only when Temgi uses the fake speech server from `e2e/`
+(otherwise they are skipped): start `node e2e/fake-speech.mjs` and run Temgi with
+`STT_URL=http://localhost:8099/v1 OLLAMA_URL=http://localhost:8099 TRANSCRIPT_GRACE_SECS=1`.
+
 CI (`.github/workflows/ci.yml`) runs `cargo fmt --check`, `cargo clippy`, both test suites on every pull
 request. The older `scripts/smoke-*.sh` checks still work against a running stack (they get a token
 with `scripts/dev-token.sh`, so Keycloak must be running).
@@ -137,12 +141,12 @@ Contributions of any size are welcome: code, design, docs, bug reports or ideas.
 | Tickets | Board filter chips for priority and labels, sorting a column by priority | `web/js/filters.js`, `web/js/views/task-fields.js` |
 | Huddles | TURN server support so calls work behind strict NATs | `ICE_SERVERS`, `src/api/rest/calls.rs`, `docker-compose.yml` |
 | Tests | Playwright tests for huddles (two browser contexts) and presence | `e2e/tests/` |
+| Chat | Live updates of channel messages (huddle notes appear only after a reload today) | `web/js/actions.js`, `src/api/rest/presence_ws.rs` |
 
 ### Roadmap
 
 - **Roles and permissions**: everyone signed in can do everything today; Keycloak realm roles are ready to use
 - **Assignees as users**: `assignee` is still free text, not a user id
-- **Huddle transcripts** attached to the ticket context, so the MCP server can read decisions made in calls
 - **TURN server** and an SFU for huddles larger than 6
 - **Notifications and search** across tickets and chat
 - **More MCP tools**: create and update tasks, summarize a channel
@@ -169,6 +173,12 @@ Environment variables (see `.env.example`):
 | `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` | required | the confidential client (`temgi-web` in the dev realm) |
 | `OIDC_AUDIENCE` | `temgi` | audience every Bearer access token must carry |
 | `COOKIE_SECURE` | `true` | `false` only for plain `http://localhost` |
+| `STT_URL` | off | OpenAI-compatible speech-to-text base URL, e.g. `http://localhost:8000/v1` (speaches); transcription is on only when this and `OLLAMA_URL` are set |
+| `STT_MODEL` | `Systran/faster-whisper-small.en` | speech-to-text model |
+| `STT_LANGUAGE` | | spoken language hint, e.g. `en` |
+| `OLLAMA_URL` | off | Ollama base URL for huddle notes, e.g. `http://localhost:11434` |
+| `SUMMARY_MODEL` | `llama3.2` | Ollama model that writes the notes |
+| `TRANSCRIPT_GRACE_SECS` | `20` (max 120) | wait after transcription stops for the last audio chunks |
 
 ### MCP
 
@@ -252,6 +262,21 @@ and `state {mic, cam, sharing}`; the server sends `welcome {peer_id, peers}`, `p
 `validation`, `bad_request`, `too_large`; messages are limited to 64 KB).
 
 - Browsers allow camera and microphone only on `localhost` or over HTTPS.
+- **Transcription** (optional, local, no paid API): any participant presses "Transcribe" and
+  everyone in the huddle sees a banner. Each browser records only its own microphone while it is
+  unmuted and uploads 15-second chunks; the server sends them to a Whisper server (`STT_URL`).
+  When transcription stops or the huddle ends, Ollama (`OLLAMA_URL`) writes notes (summary,
+  decisions, action items) that are posted to the channel by "Huddle notes" with an "Open
+  transcript" link. Finished transcripts can be pinned to a ticket, which adds them to its
+  context for MCP (`list_transcripts`, `get_transcript`, `pin_transcript`). The socket sends
+  `transcription {on, by, transcript_id}` to everyone when it is switched and on join.
+
+  ```bash
+  docker compose --profile transcription up -d speaches ollama
+  curl -X POST http://localhost:8000/v1/models/Systran/faster-whisper-small.en  # download the STT model
+  docker compose exec ollama ollama pull llama3.2                               # download the notes model
+  # then set STT_URL=http://localhost:8000/v1 and OLLAMA_URL=http://localhost:11434 and restart Temgi
+  ```
 - There is no TURN server yet, so peers behind strict NATs may fail to connect.
 
 ### Presence

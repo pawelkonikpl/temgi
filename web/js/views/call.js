@@ -14,8 +14,10 @@ export function renderCall(root) {
       const everyone = [call.me, ...call.peers];
       mount(root,
         h('div', { class: 'call' },
-          h('div', { class: 'call-body' }, header(call, everyone.length), stage(presenter(everyone)), tiles(everyone)),
-          dock(call.me, channelBoard())));
+          h('div', { class: 'call-body' },
+            header(call, everyone.length), transcriptionBanner(call.transcription),
+            stage(presenter(everyone)), tiles(everyone)),
+          dock(call.me, call.transcription, channelBoard())));
       resumeVideos(root);
     } else {
       mount(root, waiting(s, call));
@@ -36,6 +38,15 @@ function header(call, count) {
     h('div', { class: 'call-head-actions' },
       h('span', { class: 'pill pill-outline label-md tabular' }, `${count} participant${count === 1 ? '' : 's'}`),
       h('button', { class: 'btn btn-secondary', type: 'button', onclick: inviteSquad }, icon('link'), 'Invite squad')));
+}
+
+/** Everyone in the huddle sees that their own microphone is being transcribed. */
+function transcriptionBanner(t) {
+  if (!t.on) return null;
+  return h('div', { class: 'call-transcribing', role: 'status' },
+    icon('subtitles'),
+    h('span', { class: 'label-lg' }, `Transcription on · started by ${t.by}`),
+    h('span', { class: 'body-sm text-muted' }, 'Your microphone is transcribed while it is unmuted. Notes are posted to the channel when it stops.'));
 }
 
 /** Everything before the call is live: asking for a name, joining, or an error. */

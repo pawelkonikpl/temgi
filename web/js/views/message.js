@@ -2,8 +2,11 @@
 import { h, icon, taskKeys } from '../dom.js';
 import { openTask } from '../actions.js';
 import { presenceAvatar } from './presence-dot.js';
+import { openTranscriptDialog } from './transcript-dialog.js';
 
-const TASK_KEY = /\b(TEM-\d+)\b/g;
+// Task keys and the "Transcript <id>" line of huddle notes.
+const LINKS = /\b(TEM-\d+|Transcript [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b/g;
+const TRANSCRIPT_PREFIX = 'Transcript ';
 
 /** tasks: Map of key -> task for which a preview card is shown. */
 export function message(m, replyCount, tasks) {
@@ -32,11 +35,16 @@ function preview(task) {
       h('button', { class: 'link-btn', type: 'button', onclick: () => open(task.key) }, 'Open ticket')));
 }
 
-/** Splits text into plain parts and clickable task keys. */
+/** Splits text into plain parts, clickable task keys and transcript links. */
 export function linkTaskKeys(text) {
-  return text.split(TASK_KEY).map((part, i) => (i % 2 === 1
-    ? h('button', { class: 'task-ref mono-sm', type: 'button', onclick: () => open(part) }, part)
-    : part));
+  return text.split(LINKS).map((part, i) => {
+    if (i % 2 === 0) return part;
+    if (part.startsWith(TRANSCRIPT_PREFIX)) {
+      const id = part.slice(TRANSCRIPT_PREFIX.length);
+      return h('button', { class: 'task-ref', type: 'button', onclick: () => openTranscriptDialog(id) }, icon('subtitles'), 'Open transcript');
+    }
+    return h('button', { class: 'task-ref mono-sm', type: 'button', onclick: () => open(part) }, part);
+  });
 }
 
 function open(key) {

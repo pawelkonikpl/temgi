@@ -25,6 +25,9 @@ pub struct MediaState {
 pub struct Participant {
     pub peer_id: Uuid,
     pub name: String,
+    /// The signed-in user's id; lets the server check who is in a room. Not sent to peers.
+    #[serde(skip)]
+    pub user_id: String,
     #[serde(flatten)]
     pub state: MediaState,
 }
@@ -73,6 +76,14 @@ pub enum ServerMsg {
         #[serde(flatten)]
         state: MediaState,
     },
+    /// Transcription of the room was switched on or off (also sent right after `welcome`
+    /// when it is on), so every participant sees it and records their own microphone.
+    Transcription {
+        on: bool,
+        /// Display name of who switched it.
+        by: String,
+        transcript_id: Option<Uuid>,
+    },
     Error {
         code: &'static str,
         message: String,
@@ -93,6 +104,7 @@ impl ServerMsg {
             DomainError::Validation(_) => "validation",
             DomainError::NotFound(_) => "not_found",
             DomainError::Conflict(_) => "room_full",
+            DomainError::Forbidden(_) => "forbidden",
             DomainError::Internal(_) => "internal",
         };
         Self::error(code, err.to_string())

@@ -12,6 +12,8 @@ mod ports;
 mod presence;
 mod sprint;
 mod task_fields;
+mod transcript;
+mod transcript_ports;
 mod validate;
 mod validate_board;
 mod validate_details;
@@ -44,6 +46,11 @@ pub use sprint::{NewSprint, Sprint, SprintDraft, SprintPatch, SprintRepo, Sprint
 pub use task_fields::{
     MAX_LABELS, Priority, normalize_label, normalize_labels, not_null, nullable,
 };
+pub use transcript::{
+    AudioChunk, MAX_CHUNK_BYTES, MAX_CHUNK_MS, Segment, Transcript, TranscriptStatus,
+    validate_chunk,
+};
+pub use transcript_ports::{SpeechToText, Summarizer, TranscriptRepo};
 pub use validate::{
     validate_channel_name, validate_new_message, validate_new_task, validate_patch,
 };

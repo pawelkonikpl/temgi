@@ -66,5 +66,25 @@ export const api = {
   postMessage: (channel, msg) => request('POST', `/channels/${enc(channel)}/messages`, msg),
 
   callConfig: () => request('GET', '/call-config'),
+  /** Switches transcription of the channel's huddle; only participants may. */
+  setTranscription: (channel, on) => request('POST', `/channels/${enc(channel)}/call/transcript`, { on }),
+  listTranscripts: (channel) => request('GET', `/channels/${enc(channel)}/transcripts`),
+  getTranscript: (id) => request('GET', `/transcripts/${enc(id)}`),
+  retrySummary: (id) => request('POST', `/transcripts/${enc(id)}/summary`, {}),
+  pinTranscript: (key, transcriptId) => request('POST', `/tasks/${enc(key)}/transcripts`, { transcript_id: transcriptId }),
+  /** One recorded chunk of the user's own microphone; resolves with the segment or null (silence). */
+  uploadChunk: async (channel, blob, startedAt, durationMs) => {
+    const form = new FormData();
+    form.append('audio', blob, 'chunk.webm');
+    form.append('started_at', new Date(startedAt).toISOString());
+    form.append('duration_ms', String(Math.max(1, Math.round(durationMs))));
+    const res = await fetch(`/channels/${enc(channel)}/call/transcript/chunks`, {
+      method: 'POST', headers: { 'x-csrf': '1' }, body: form,
+    });
+    if (res.status === 204) return null;
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new ApiError(res.status, data?.error ?? `HTTP ${res.status}`);
+    return data;
+  },
   activeCalls: () => request('GET', '/calls'),
 };

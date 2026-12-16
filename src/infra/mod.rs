@@ -3,3 +3,4 @@
 pub mod memory;
 pub mod oidc;
 pub mod postgres;
+pub mod speech;

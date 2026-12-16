@@ -2,6 +2,7 @@
 import { LocalMedia } from './media.js';
 import { PeerMesh } from './peers.js';
 import { joinRoom } from './signaling.js';
+import { Transcription } from './transcription.js';
 
 export class CallSession {
   /**
@@ -9,10 +10,12 @@ export class CallSession {
    * @param iceServers RTCIceServer[] from the server's /call-config
    * @param onUpdate   (snapshot) => void
    * @param onLost     () => void, called when the server connection drops
+   * @param transcriptionConfig `transcription` of /call-config
    */
-  constructor({ channel, iceServers, onUpdate, onLost }) {
+  constructor({ channel, iceServers, onUpdate, onLost, transcriptionConfig }) {
     Object.assign(this, { channel, iceServers, onUpdate, onLost });
     this.media = new LocalMedia();
+    this.transcription = new Transcription({ channel, config: transcriptionConfig, media: this.media });
     this.peers = new Map(); // peer_id -> { peer_id, name, mic, cam, sharing }
     this.room = null;
     this.mesh = null;
@@ -62,6 +65,9 @@ export class CallSession {
         if (peer) Object.assign(peer, { mic: msg.mic, cam: msg.cam, sharing: msg.sharing, sharedAt: msg.sharing ? Date.now() : null });
         break;
       }
+      case 'transcription':
+        this.transcription.apply(msg);
+        break;
       case 'signal':
         this.mesh.receive(msg.from, msg.data).catch((err) => console.warn('signal failed', err));
         return;
@@ -74,6 +80,7 @@ export class CallSession {
 
   toggleMic() {
     this.media.setMic(!this.media.mic);
+    this.transcription.sync();
     this.publishState();
   }
 
@@ -108,6 +115,7 @@ export class CallSession {
 
   /** Leaves the room and releases camera, microphone and screen. */
   stop() {
+    this.transcription.stop();
     this.room?.close();
     this.mesh?.closeAll();
     this.media.stopAll();
@@ -127,6 +135,7 @@ export class CallSession {
         ...this.me, ...m.state(), self: true, hasAudio: m.hasAudio, hasVideo: m.hasVideo,
         camera: m.camera, screen: m.screen, sharedAt: this.sharedAt, connected: true,
       },
+      transcription: this.transcription.state(),
       peers: [...this.peers.values()].map((p) => ({ ...p, ...this.mesh.streamsOf(p.peer_id) })),
     };
   }

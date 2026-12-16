@@ -8,6 +8,7 @@ import { toast } from '../toast.js';
 import { comments } from './task-comments.js';
 import { criteria } from './task-criteria.js';
 import { detailsCard } from './task-details-card.js';
+import { transcriptsPanel } from './task-transcripts.js';
 
 export function renderTaskView(root) {
   subscribe(['view', 'taskKey', 'taskContext', 'taskMissing', 'boards', 'user'], (s) => {
@@ -34,6 +35,7 @@ export function renderTaskView(root) {
               : h('p', { class: 'body-md text-muted' }, 'No description.'),
             criteria(s.taskContext.criteria)),
           linkedWork(s.taskContext.threads),
+          transcriptsPanel(s.taskContext.transcripts ?? [], board?.channel),
           comments(s.taskContext.comments, s)),
         detailsCard(task, board)));
   });

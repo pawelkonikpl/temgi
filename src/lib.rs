@@ -2,6 +2,7 @@
 
 pub mod api;
 pub mod config;
+pub mod config_speech;
 pub mod domain;
 pub mod infra;
 pub mod service;
@@ -14,13 +15,15 @@ use tower_http::services::ServeDir;
 
 use crate::api::auth::{AuthState, CookieSettings, require_user};
 use crate::config::AuthConfig;
+use crate::config_speech::SpeechOptions;
 use crate::domain::SystemClock;
 use crate::infra::memory::{MemoryCallRooms, MemoryPresence, MemorySessions};
 use crate::infra::oidc::OidcProvider;
 use crate::infra::postgres::{
-    PgBoardRepo, PgChatRepo, PgSprintRepo, PgTaskDetailsRepo, PgTaskRepo,
+    PgBoardRepo, PgChatRepo, PgSprintRepo, PgTaskDetailsRepo, PgTaskRepo, PgTranscriptRepo,
 };
-use crate::service::{AuthService, LiveRegistries, Services, SessionPolicy};
+use crate::infra::speech::{OllamaSummarizer, WhisperStt};
+use crate::service::{AuthService, LiveRegistries, Repos, Services, SessionPolicy, SpeechEngines};
 
 /// Server settings `build_app` needs besides the database pool and authentication.
 pub struct ServerOptions {
@@ -28,6 +31,8 @@ pub struct ServerOptions {
     pub web_dir: String,
     /// STUN/TURN URLs handed to browsers for calls.
     pub ice_servers: Vec<String>,
+    /// Huddle transcription engines; all `None` turns it off.
+    pub speech: SpeechOptions,
 }
 
 /// Everything `build_app` needs besides the database pool.
@@ -40,36 +45,58 @@ pub struct AppOptions {
 /// signing users in through the configured OpenID Connect provider.
 pub fn build_app(pool: PgPool, options: AppOptions) -> anyhow::Result<Router> {
     let auth = auth_state(options.auth)?;
-    Ok(build_router(pool, options.server, auth))
+    build_router(pool, options.server, auth)
 }
 
 /// `build_app` with a ready-made authentication state, so tests can sign users in through a
 /// fake identity provider. Everything but `/health`, `/auth/*` and the static UI requires a
 /// signed-in user.
-pub fn build_router(pool: PgPool, server: ServerOptions, auth: AuthState) -> Router {
-    let services = Services::new(
-        Arc::new(PgTaskRepo::new(pool.clone())),
-        Arc::new(PgChatRepo::new(pool.clone())),
-        Arc::new(PgBoardRepo::new(pool.clone())),
-        Arc::new(PgTaskDetailsRepo::new(pool.clone())),
-        Arc::new(PgSprintRepo::new(pool)),
-        LiveRegistries {
-            rooms: Arc::new(MemoryCallRooms::new()),
-            presence: Arc::new(MemoryPresence::new()),
-        },
-        server.ice_servers,
-    );
+pub fn build_router(
+    pool: PgPool,
+    server: ServerOptions,
+    auth: AuthState,
+) -> anyhow::Result<Router> {
+    let repos = Repos {
+        tasks: Arc::new(PgTaskRepo::new(pool.clone())),
+        chat: Arc::new(PgChatRepo::new(pool.clone())),
+        boards: Arc::new(PgBoardRepo::new(pool.clone())),
+        details: Arc::new(PgTaskDetailsRepo::new(pool.clone())),
+        sprints: Arc::new(PgSprintRepo::new(pool.clone())),
+        transcripts: Arc::new(PgTranscriptRepo::new(pool)),
+    };
+    let live = LiveRegistries {
+        rooms: Arc::new(MemoryCallRooms::new()),
+        presence: Arc::new(MemoryPresence::new()),
+    };
+    let engines = speech_engines(server.speech)?;
+    let services = Services::new(repos, live, server.ice_servers, engines);
     let protected = api::rest::router(services.clone())
         .nest_service(
             "/mcp",
             api::mcp::service(services, server.mcp_allowed_hosts),
         )
         .layer(from_fn_with_state(auth.clone(), require_user));
-    Router::new()
+    Ok(Router::new()
         .route("/health", axum::routing::get(|| async { "ok" }))
         .merge(api::auth::router(auth))
         .merge(protected)
-        .fallback_service(ServeDir::new(server.web_dir))
+        .fallback_service(ServeDir::new(server.web_dir)))
+}
+
+fn speech_engines(options: SpeechOptions) -> anyhow::Result<SpeechEngines> {
+    let stt = match options.stt {
+        Some(s) => Some(Arc::new(WhisperStt::new(s)?) as Arc<dyn domain::SpeechToText>),
+        None => None,
+    };
+    let summarizer = match options.ollama {
+        Some(s) => Some(Arc::new(OllamaSummarizer::new(s)?) as Arc<dyn domain::Summarizer>),
+        None => None,
+    };
+    Ok(SpeechEngines {
+        stt,
+        summarizer,
+        grace: options.grace,
+    })
 }
 
 fn auth_state(config: AuthConfig) -> anyhow::Result<AuthState> {

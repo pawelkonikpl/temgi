@@ -5,6 +5,7 @@ mod chat;
 mod details;
 mod sprints;
 mod tasks;
+mod transcripts;
 
 use sqlx::postgres::{PgPool, PgPoolOptions};
 
@@ -13,6 +14,7 @@ pub use chat::PgChatRepo;
 pub use details::PgTaskDetailsRepo;
 pub use sprints::PgSprintRepo;
 pub use tasks::PgTaskRepo;
+pub use transcripts::PgTranscriptRepo;
 
 use crate::domain::DomainError;
 

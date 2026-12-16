@@ -54,9 +54,9 @@ export async function joinCall() {
   const { channel, user } = get();
   set({ call: { status: 'joining', channel } });
   try {
-    const { ice_servers: iceServers } = await api.callConfig();
+    const { ice_servers: iceServers, transcription } = await api.callConfig();
     const next = new CallSession({
-      channel, iceServers,
+      channel, iceServers, transcriptionConfig: transcription,
       onUpdate: (snapshot) => { if (session === next) set({ call: snapshot }); },
       onLost: () => {
         if (session !== next) return;
@@ -101,6 +101,17 @@ export async function toggleScreen() {
     await session?.toggleScreen();
   } catch (err) {
     if (err.name !== 'NotAllowedError') toast(`Screen sharing failed: ${err.message}`, { error: true });
+  }
+}
+
+/** Asks the server to switch transcription; every participant hears about it over the socket. */
+export async function toggleTranscription() {
+  if (!session) return;
+  const on = !session.transcription.on;
+  try {
+    await api.setTranscription(session.channel, on);
+  } catch (err) {
+    toast(`Transcription: ${err.message}`, { error: true });
   }
 }
 
