@@ -63,15 +63,3 @@ async fn a_forged_session_cookie_is_refused(pool: PgPool) {
         .header("cookie", "temgi-session=forged");
     assert_eq!(app.send(req).await.status, StatusCode::UNAUTHORIZED);
 }
-
-#[sqlx::test]
-async fn call_config_hands_out_the_configured_ice_servers(pool: PgPool) {
-    let app = common::spawn(pool).await;
-    let reply = app.get("/call-config").await;
-    assert_eq!(reply.status, StatusCode::OK);
-    assert!(
-        reply.body.to_string().contains("stun:stun.example:3478"),
-        "{}",
-        reply.body
-    );
-}

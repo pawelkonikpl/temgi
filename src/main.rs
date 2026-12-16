@@ -1,4 +1,11 @@
-use temgi::{AppOptions, ServerOptions, build_app, config::Config, infra::postgres};
+use std::sync::Arc;
+
+use temgi::config::Config;
+use temgi::config_turn::TurnConfig;
+use temgi::domain::{Clock, SystemClock};
+use temgi::infra::postgres;
+use temgi::infra::turn::{ConfiguredIce, PeerPolicy, TurnIssuer, TurnServer};
+use temgi::{AppOptions, ServerOptions, build_app};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -7,11 +14,25 @@ async fn main() -> anyhow::Result<()> {
         .init();
     let config = Config::from_env()?;
     let pool = postgres::connect(&config.database_url).await?;
+    let clock: Arc<dyn Clock> = Arc::new(SystemClock);
+    let turn = match &config.turn {
+        Some(turn) => Some(start_turn(turn, clock.clone()).await?),
+        None => None,
+    };
+    let ice = ConfiguredIce {
+        stun: config.ice_servers,
+        turn: config.turn.map(|t| TurnIssuer {
+            secret: t.server.secret,
+            urls: t.urls,
+            ttl: t.ttl,
+            clock,
+        }),
+    };
     let options = AppOptions {
         server: ServerOptions {
             mcp_allowed_hosts: config.mcp_allowed_hosts,
             web_dir: config.web_dir,
-            ice_servers: config.ice_servers,
+            ice: Arc::new(ice),
             speech: config.speech,
         },
         auth: config.auth,
@@ -22,7 +43,18 @@ async fn main() -> anyhow::Result<()> {
     axum::serve(listener, app)
         .with_graceful_shutdown(shutdown_signal())
         .await?;
+    if let Some(turn) = turn {
+        turn.close().await;
+    }
     Ok(())
+}
+
+async fn start_turn(turn: &TurnConfig, clock: Arc<dyn Clock>) -> anyhow::Result<TurnServer> {
+    let policy = PeerPolicy::PublicOnly {
+        server_ip: turn.server.public_ip,
+        relay_ports: turn.server.relay_ports,
+    };
+    TurnServer::start(turn.server.clone(), policy, clock).await
 }
 
 fn env_filter() -> tracing_subscriber::EnvFilter {

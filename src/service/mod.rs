@@ -34,8 +34,8 @@ pub use tasks::TaskService;
 pub use transcripts::{SpeechEngines, TranscriptService};
 
 use crate::domain::{
-    BoardRepo, CallRooms, ChatRepo, PresenceRegistry, SprintRepo, TaskDetailsRepo, TaskRepo,
-    TranscriptRepo,
+    BoardRepo, CallRooms, ChatRepo, IceCredentials, PresenceRegistry, SprintRepo, TaskDetailsRepo,
+    TaskRepo, TranscriptRepo,
 };
 
 /// Repositories every service is built from.
@@ -72,7 +72,7 @@ impl Services {
     pub fn new(
         repos: Repos,
         live: LiveRegistries,
-        ice_servers: Vec<String>,
+        ice: Arc<dyn IceCredentials>,
         engines: SpeechEngines,
     ) -> Self {
         let Repos {
@@ -83,7 +83,7 @@ impl Services {
             sprints,
             transcripts,
         } = repos;
-        let calls = CallService::new(chat.clone(), live.rooms, ice_servers);
+        let calls = CallService::new(chat.clone(), live.rooms, ice);
         Self {
             presence: PresenceService::new(live.presence),
             transcripts: TranscriptService::new(

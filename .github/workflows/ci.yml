@@ -67,6 +67,8 @@ jobs:
       STT_URL: http://localhost:8099/v1
       OLLAMA_URL: http://localhost:8099
       TRANSCRIPT_GRACE_SECS: "1"
+      # Embedded TURN server; TURN_PUBLIC_IP is set when Temgi starts.
+      TURN_SECRET: ci-turn-secret-0123456789abcdefghijkl
     steps:
       - uses: actions/checkout@v7
       - name: Start the dev Keycloak
@@ -91,6 +93,8 @@ jobs:
         run: timeout 180 bash -c 'until curl -sf http://localhost:8080/realms/temgi/.well-known/openid-configuration >/dev/null; do sleep 2; done'
       - name: Start Temgi
         run: |
+          # TURN must announce the runner's own address: Chrome sends from it, not from loopback.
+          export TURN_PUBLIC_IP=$(hostname -I | awk '{print $1}')
           nohup node e2e/fake-speech.mjs > fake-speech.log 2>&1 &
           nohup ./target/debug/temgi > temgi.log 2>&1 &
           timeout 60 bash -c 'until curl -sf http://localhost:3000/health >/dev/null; do sleep 1; done'

@@ -1,11 +1,11 @@
 use axum::{
-    Json,
+    Extension, Json,
     extract::{Path, State},
 };
 use serde_json::{Value, json};
 
 use super::error::ApiResult;
-use crate::domain::ActiveCall;
+use crate::domain::{ActiveCall, CurrentUser};
 use crate::service::Services;
 
 /// `GET /channels/{name}/call`: who is in the channel's huddle right now.
@@ -27,11 +27,15 @@ pub async fn active(State(s): State<Services>) -> Json<Vec<ActiveCall>> {
 /// How long each recorded chunk of a participant's microphone lasts.
 const CHUNK_SECONDS: u32 = 15;
 
-/// `GET /call-config`: ICE servers in the shape `RTCPeerConnection` expects, and whether
-/// huddles can be transcribed.
-pub async fn config(State(s): State<Services>) -> Json<Value> {
+/// `GET /call-config`: ICE servers in the shape `RTCPeerConnection` expects (with short-lived
+/// TURN credentials of the signed-in user when TURN is on), and whether huddles can be
+/// transcribed.
+pub async fn config(
+    State(s): State<Services>,
+    Extension(user): Extension<CurrentUser>,
+) -> Json<Value> {
     Json(json!({
-        "ice_servers": [{ "urls": s.calls.ice_servers() }],
+        "ice_servers": s.calls.ice_servers(&user),
         "transcription": { "enabled": s.transcripts.enabled(), "chunk_seconds": CHUNK_SECONDS },
     }))
 }

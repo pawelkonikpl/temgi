@@ -4,8 +4,8 @@ use serde_json::Value;
 use uuid::Uuid;
 
 use crate::domain::{
-    ActiveCall, CallRooms, ChatRepo, CurrentUser, DomainResult, MediaState, Participant,
-    PeerOutbox, ServerMsg, validate_participant_name,
+    ActiveCall, CallRooms, ChatRepo, CurrentUser, DomainResult, IceCredentials, IceServer,
+    MediaState, Participant, PeerOutbox, ServerMsg, validate_participant_name,
 };
 
 /// Huddle use cases: joining a channel's call and relaying signaling inside it.
@@ -13,25 +13,21 @@ use crate::domain::{
 pub struct CallService {
     chat: Arc<dyn ChatRepo>,
     rooms: Arc<dyn CallRooms>,
-    ice_servers: Arc<Vec<String>>,
+    ice: Arc<dyn IceCredentials>,
 }
 
 impl CallService {
     pub fn new(
         chat: Arc<dyn ChatRepo>,
         rooms: Arc<dyn CallRooms>,
-        ice_servers: Vec<String>,
+        ice: Arc<dyn IceCredentials>,
     ) -> Self {
-        Self {
-            chat,
-            rooms,
-            ice_servers: Arc::new(ice_servers),
-        }
+        Self { chat, rooms, ice }
     }
 
-    /// STUN/TURN URLs handed to browsers.
-    pub fn ice_servers(&self) -> &[String] {
-        &self.ice_servers
+    /// STUN servers, plus TURN credentials of `user` when TURN is on.
+    pub fn ice_servers(&self, user: &CurrentUser) -> Vec<IceServer> {
+        self.ice.ice_servers(user)
     }
 
     /// Adds a participant to the channel's room and tells the others.

@@ -50,8 +50,14 @@ services:
       STT_URL: ${STT_URL:-}
       STT_LANGUAGE: ${STT_LANGUAGE:-en}
       OLLAMA_URL: ${OLLAMA_URL:-}
+      # Embedded TURN server, off until both are set (see docs/turn.md).
+      TURN_SECRET: ${TURN_SECRET:-}
+      TURN_PUBLIC_IP: ${TURN_PUBLIC_IP:-}
+      TURN_URLS: ${TURN_URLS:-}
     ports:
       - "3000:3000"
+      - "3478:3478/udp"
+      - "49160-49200:49160-49200/udp"
     depends_on:
       db:
         condition: service_healthy

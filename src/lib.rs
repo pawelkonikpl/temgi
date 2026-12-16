@@ -3,6 +3,7 @@
 pub mod api;
 pub mod config;
 pub mod config_speech;
+pub mod config_turn;
 pub mod domain;
 pub mod infra;
 pub mod service;
@@ -16,7 +17,7 @@ use tower_http::services::ServeDir;
 use crate::api::auth::{AuthState, CookieSettings, require_user};
 use crate::config::AuthConfig;
 use crate::config_speech::SpeechOptions;
-use crate::domain::SystemClock;
+use crate::domain::{IceCredentials, SystemClock};
 use crate::infra::memory::{MemoryCallRooms, MemoryPresence, MemorySessions};
 use crate::infra::oidc::OidcProvider;
 use crate::infra::postgres::{
@@ -29,8 +30,8 @@ use crate::service::{AuthService, LiveRegistries, Repos, Services, SessionPolicy
 pub struct ServerOptions {
     pub mcp_allowed_hosts: Vec<String>,
     pub web_dir: String,
-    /// STUN/TURN URLs handed to browsers for calls.
-    pub ice_servers: Vec<String>,
+    /// STUN servers and, when TURN is on, fresh TURN credentials for each user.
+    pub ice: Arc<dyn IceCredentials>,
     /// Huddle transcription engines; all `None` turns it off.
     pub speech: SpeechOptions,
 }
@@ -69,7 +70,7 @@ pub fn build_router(
         presence: Arc::new(MemoryPresence::new()),
     };
     let engines = speech_engines(server.speech)?;
-    let services = Services::new(repos, live, server.ice_servers, engines);
+    let services = Services::new(repos, live, server.ice, engines);
     let protected = api::rest::router(services.clone())
         .nest_service(
             "/mcp",
