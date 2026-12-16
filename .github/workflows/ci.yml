@@ -1,5 +1,6 @@
 # Checks every push to main and every pull request:
 # - rust: formatting, clippy and the API integration tests on a real Postgres;
+# - web: type check, lint and build of the React UI (Bun);
 # - e2e: the Playwright UI tests against the built app and the dev Keycloak.
 name: CI
 
@@ -44,6 +45,21 @@ jobs:
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
 
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - run: bun run lint
+      - run: bun run build
+
   e2e:
     runs-on: ubuntu-latest
     services:
@@ -81,6 +97,12 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo build
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - name: Build the UI
+        working-directory: web
+        run: bun install --frozen-lockfile && bun run build
       - uses: actions/setup-node@v7
         with:
           node-version: 22
