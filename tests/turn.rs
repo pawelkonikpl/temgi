@@ -226,13 +226,27 @@ async fn internal_peers_are_denied(pool: PgPool) {
     server.close().await;
 }
 
+const RELAY_PORTS: (u16, u16) = (50000, 50999);
+
+/// A local UDP socket whose port is outside `range`: an ephemeral port may land inside the relay
+/// range, where the policy rightly allows traffic, which would make the "stays closed" check flaky.
+async fn bind_outside(range: (u16, u16)) -> UdpSocket {
+    loop {
+        let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let port = socket.local_addr().unwrap().port();
+        if port < range.0 || port > range.1 {
+            return socket;
+        }
+    }
+}
+
 /// Two people who both go through TURN: each relay sends to the other's relayed address on
 /// this same server, which the production policy allows (only on relay ports).
 #[sqlx::test]
 async fn relay_to_relay_on_the_same_server_is_allowed(pool: PgPool) {
     let policy = PeerPolicy::PublicOnly {
         server_ip: "127.0.0.1".parse().unwrap(),
-        relay_ports: (50000, 50999),
+        relay_ports: RELAY_PORTS,
     };
     let server = start_server(policy).await;
     let app = common::spawn_with_ice(pool, turn_ice("turn:127.0.0.1")).await;
@@ -255,7 +269,7 @@ async fn relay_to_relay_on_the_same_server_is_allowed(pool: PgPool) {
         .unwrap();
     assert_eq!((&buf[..n], from.port()), (&b"hello-b"[..], addr_a.port()));
 
-    let other = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let other = bind_outside(RELAY_PORTS).await;
     relay_a
         .send_to(b"to-a-local-service", other.local_addr().unwrap())
         .await
