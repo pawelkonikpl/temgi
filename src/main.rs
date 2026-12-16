@@ -13,6 +13,7 @@ async fn main() -> anyhow::Result<()> {
         .with_env_filter(env_filter())
         .init();
     let config = Config::from_env()?;
+    warn_if_ui_missing(&config.web_dir);
     let pool = postgres::connect(&config.database_url).await?;
     let clock: Arc<dyn Clock> = Arc::new(SystemClock);
     let turn = match &config.turn {
@@ -55,6 +56,16 @@ async fn start_turn(turn: &TurnConfig, clock: Arc<dyn Clock>) -> anyhow::Result<
         relay_ports: turn.server.relay_ports,
     };
     TurnServer::start(turn.server.clone(), policy, clock).await
+}
+
+/// The UI is a build output: say so at start instead of serving 404s to the browser.
+fn warn_if_ui_missing(web_dir: &str) {
+    if !std::path::Path::new(web_dir).join("index.html").is_file() {
+        tracing::warn!(
+            web_dir,
+            "no index.html in WEB_DIR: build the UI with `cd web && bun install && bun run build`"
+        );
+    }
 }
 
 fn env_filter() -> tracing_subscriber::EnvFilter {

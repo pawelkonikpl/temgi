@@ -60,8 +60,14 @@ claude mcp add --transport http temgi http://localhost:3000/mcp \
 ```bash
 docker compose up -d db keycloak # Postgres and Keycloak
 cp .env.example .env
-cargo run                        # migrations run on start; edit web/ and just reload the browser
+cd web && bun install && bun run watch   # rebuilds web/dist on every change (keep it running)
+cargo run                        # in another terminal; migrations run on start, serves web/dist
 ```
+
+The UI is React + TypeScript built by Vite with [Bun](https://bun.com) (1.4 or newer). `bun run watch`
+rebuilds `web/dist` whenever a file in `web/src` changes; reload the browser to see it. The server
+serves the built files, so sign-in through Keycloak works exactly as in production. Before a pull
+request, run `bun run typecheck && bun run lint && bun run build` in `web/`.
 
 ### Tests
 
@@ -76,7 +82,8 @@ random port, and signs in through a fake identity provider, so they need Postgre
 The Playwright UI tests in `e2e/` drive the real app and sign in through the dev Keycloak:
 
 ```bash
-docker compose up -d db keycloak && cargo run  # app on :3000, Keycloak on :8080
+docker compose up -d db keycloak
+(cd web && bun install && bun run build) && cargo run  # app on :3000, Keycloak on :8080
 cd e2e && npm ci && npx playwright install chromium && npx playwright test
 ```
 
@@ -87,14 +94,14 @@ The TURN UI test runs only when Temgi has `TURN_SECRET` and `TURN_PUBLIC_IP` set
 machine's own non-loopback address (`hostname -I`): once camera access is granted, Chrome
 sends from that address, so a TURN server announced on `127.0.0.1` never answers it.
 
-CI (`.github/workflows/ci.yml`) runs `cargo fmt --check`, `cargo clippy`, both test suites on every pull
-request. The older `scripts/smoke-*.sh` checks still work against a running stack (they get a token
+CI (`.github/workflows/ci.yml`) runs `cargo fmt --check`, `cargo clippy`, the UI's type check, lint and
+build, and both test suites on every pull request. The older `scripts/smoke-*.sh` checks still work against a running stack (they get a token
 with `scripts/dev-token.sh`, so Keycloak must be running).
 
 ## Architecture
 
 ```
- browser (web/, plain ES modules)        LLM client (Claude, ...)
+ browser (web/, React + TypeScript)      LLM client (Claude, ...)
         │  REST + WebSocket                     │  MCP over streamable HTTP
         ▼                                       ▼
  ┌──────────────── src/api ─────────────────────────────┐
@@ -114,8 +121,12 @@ with `scripts/dev-token.sh`, so Keycloak must be running).
 - **Ports and adapters.** `domain` owns the contracts (`ports.rs`), `infra` implements them, `api`
   only translates HTTP/MCP to service calls. REST and MCP share the same services, so a feature
   added once is available to both humans and LLMs.
-- **No build step for the UI.** `web/js/api.js` is the only HTTP client, `web/js/views/` has one
-  file per pane or dialog, `web/js/call/` is the huddle client (signaling, media, WebRTC mesh).
+- **React + TypeScript UI, built by Vite into `web/dist`.** `web/src/api/` is the only HTTP client
+  (typed endpoints, TanStack Query hooks and cache keys); server data lives in the TanStack Query cache,
+  client-only state (filters, huddle, presence) in small Zustand stores under `web/src/store/`.
+  `web/src/features/` has one folder per area (board, task, channel, call, presence), `web/src/lib/call/`
+  is the huddle client (signaling, media, WebRTC mesh) and `web/src/styles/` the global CSS.
+  Addresses are hash routes (`#/boards/<slug>`, `#/tasks/<key>`, ...), so the server needs no SPA fallback.
 - **Huddles are peer-to-peer.** The server only relays signaling and keeps rooms in memory; media
   never touches it.
 - **Migrations** in `migrations/` run automatically on start.
@@ -126,7 +137,7 @@ with `scripts/dev-token.sh`, so Keycloak must be running).
 | `src/service` | use cases shared by REST and MCP, Markdown rendering |
 | `src/infra/postgres`, `src/infra/memory` | sqlx implementations, in-memory call rooms |
 | `src/api/rest`, `src/api/mcp` | inbound adapters |
-| `web/` | browser UI, served at `/` from `WEB_DIR` |
+| `web/` | browser UI (React + TypeScript); its build `web/dist` is served at `/` from `WEB_DIR` |
 | `migrations/` | SQL migrations |
 | `.github/task/` | plans with acceptance criteria, one per feature, plus reference mockups |
 
@@ -141,10 +152,10 @@ Contributions of any size are welcome: code, design, docs, bug reports or ideas.
 | Area | Idea | Where to start |
 |---|---|---|
 | Tests | Unit tests for the pure validation in `src/domain/validate*.rs`, property tests for column replacement | `tests/` has the integration-test harness |
-| Tickets | Board filter chips for priority and labels, sorting a column by priority | `web/js/filters.js`, `web/js/views/task-fields.js` |
+| Tickets | Board filter chips for priority and labels, sorting a column by priority | `web/src/lib/filters.ts`, `web/src/features/task/fields.tsx` |
 | Huddles | TURN over TCP/TLS on port 443 for networks that block UDP | `src/infra/turn/` |
 | Tests | Playwright tests for huddles (two browser contexts) and presence | `e2e/tests/` |
-| Chat | Live updates of channel messages (huddle notes appear only after a reload today) | `web/js/actions.js`, `src/api/rest/presence_ws.rs` |
+| Chat | Live updates of channel messages (huddle notes appear only after a reload today) | `web/src/features/channel/`, `src/api/rest/presence_ws.rs` |
 
 ### Roadmap
 
@@ -167,7 +178,7 @@ Environment variables (see `.env.example`):
 | `DATABASE_URL` | required | Postgres connection string |
 | `PORT` | `3000` | HTTP port |
 | `MCP_ALLOWED_HOSTS` | `localhost,127.0.0.1,::1` | host names MCP clients may use to reach the server |
-| `WEB_DIR` | `web` | directory with the static UI |
+| `WEB_DIR` | `web/dist` | directory with the built UI (`bun run build` in `web/`) |
 | `ICE_SERVERS` | `stun:stun.l.google.com:19302` | comma-separated STUN URLs handed to browsers |
 | `TURN_SECRET` / `TURN_PUBLIC_IP` | off | turn on the embedded TURN server (both required; secret ≥ 32 characters, public IPv4, see [docs/turn.md](docs/turn.md)) |
 | `TURN_PORT` | `3478` | UDP port of the TURN listener |

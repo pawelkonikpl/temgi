@@ -16,11 +16,14 @@ code.
 ```bash
 docker compose up -d db
 cp .env.example .env
+(cd web && bun install && bun run build)   # the UI, built into web/dist (needs Bun 1.4+)
 cargo run                    # http://localhost:3000, migrations run on start
 ./scripts/seed-demo.sh       # optional demo data (needs jq)
 ```
 
-The UI in `web/` has no build step: edit a file and reload the browser.
+The UI in `web/` is React + TypeScript. Keep `bun run watch` running in `web/` while you work: it
+rebuilds `web/dist` on every change, then reload the browser. Run `bun run typecheck && bun run lint`
+before you push.
 
 ## How a change flows
 
