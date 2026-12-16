@@ -276,5 +276,5 @@ password grant for scripts and MCP. Both are for development only.
 
 ## License
 
-No license has been chosen yet. Until one is added, please open an issue before contributing so we
-can agree on terms.
+Temgi is released under the [MIT License](LICENSE). By contributing you agree that your
+contributions are licensed under the same terms.
