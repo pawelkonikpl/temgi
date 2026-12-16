@@ -23,7 +23,7 @@ pub use calls::CallService;
 pub use chat::ChatService;
 pub use context::ContextService;
 pub use details::TaskDetailsService;
-pub use markdown::{render_boards, render_context, render_sprints};
+pub use markdown::{render_boards, render_context, render_sprints, render_task_list};
 pub use presence::PresenceService;
 pub use sprints::SprintService;
 pub use tasks::TaskService;

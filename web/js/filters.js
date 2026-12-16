@@ -20,5 +20,6 @@ export function filterContext(state) {
 
 export function matchesQuery(task, query) {
   const q = query.trim().toLowerCase();
-  return !q || task.key.toLowerCase().includes(q) || task.title.toLowerCase().includes(q);
+  return !q || task.key.toLowerCase().includes(q) || task.title.toLowerCase().includes(q)
+    || (task.labels ?? []).some((l) => l.includes(q));
 }

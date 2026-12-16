@@ -11,6 +11,7 @@ mod model;
 mod ports;
 mod presence;
 mod sprint;
+mod task_fields;
 mod validate;
 mod validate_board;
 mod validate_details;
@@ -40,6 +41,9 @@ pub use presence::{
     PresenceUser, ServerPresenceMsg, validate_presence_name, validate_presence_update,
 };
 pub use sprint::{NewSprint, Sprint, SprintDraft, SprintPatch, SprintRepo, SprintState};
+pub use task_fields::{
+    MAX_LABELS, Priority, normalize_label, normalize_labels, not_null, nullable,
+};
 pub use validate::{
     validate_channel_name, validate_new_message, validate_new_task, validate_patch,
 };

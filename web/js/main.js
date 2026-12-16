@@ -14,6 +14,7 @@ import { showLoginScreen } from './views/login-screen.js';
 import { renderNav } from './views/nav.js';
 import { registerPresenceDots } from './views/presence-dot.js';
 import { registerSprintRow } from './views/sprint-select.js';
+import { registerTaskFieldRows } from './views/task-fields.js';
 import { renderTaskView } from './views/task-view.js';
 import { renderTopbar } from './views/topbar.js';
 
@@ -39,6 +40,7 @@ async function start() {
   renderBoard(main);
   registerCallHooks();
   registerPresenceDots();
+  registerTaskFieldRows();
   registerSprintRow();
   renderChannel(main);
   renderCall(main);
