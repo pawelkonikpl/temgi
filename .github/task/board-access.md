@@ -6,16 +6,16 @@ Status: draft
 Dziś każdy zalogowany widzi i zmienia każdą tablicę, a tablicę może założyć każdy (REST i MCP). Dodaję panel administracyjny, w którym admin zakłada tablice, zmienia ich nazwy i decyduje, kto ma do danej tablicy dostęp, na podstawie tego, co zwraca Keycloak (grupy i użytkownicy). Dostęp jest egzekwowany w backendzie (REST, WebSocket, MCP), a nie tylko chowany w UI.
 
 ## Decyzje do akceptacji (z rekomendacją)
-1. **Na czym opieram reguły dostępu: grupy Keycloaka + pojedynczy użytkownicy** (rekomendacja). Role realmu zostawiam tylko do uprawnienia „admin”. Grupy to naturalny sposób na „zespół X widzi tablicę X”; użytkownik pojedynczo przydaje się na wyjątki (np. gość z zewnątrz).
+1. **Na czym opieram reguły dostępu: grupy Keycloaka + pojedynczy użytkownicy** (rekomendacja). Rolę realmu `admin` zostawiam tylko do otwierania panelu. Grupy to naturalny sposób na „zespół X widzi tablicę X”; użytkownik pojedynczo przydaje się na wyjątki (np. gość z zewnątrz).
 2. **Skąd panel bierze listę grup i użytkowników: Keycloak Admin API przez konto serwisowe tylko do odczytu** (rekomendacja), czyli w panelu wybieram z listy, a nie wpisuję nazw z pamięci. Egzekwowanie dostępu nie odpytuje Admin API przy każdym żądaniu: korzysta tylko z claimów tokena (`groups`, `realm_access.roles`), więc działa nawet, gdy Admin API jest niedostępne. Alternatywa: bez Admin API, nazwy grup wpisywane ręcznie (prostsze, ale literówka = nikt nie ma dostępu).
-3. **Kto otwiera panel: rola realmu `temgi-admin`.** W realmie demo ma ją `ala`. Admin widzi i może zmieniać wszystkie tablice, niezależnie od reguł.
+3. **Kto otwiera panel: rola realmu `admin`** (bez przedrostka, zdefiniowana w realmie Keycloaka). W realmie demo ma ją `ala`. Admin widzi i może zmieniać wszystkie tablice, niezależnie od reguł.
 4. **Istniejące tablice po migracji: „dla wszystkich”** (rekomendacja), więc nic nie znika nikomu po aktualizacji. Admin zawęża dostęp w panelu.
 5. **Zakładanie, zmiana nazwy i dostępu tablicy: tylko admin.** Kolumny i sprinty nadal może zmieniać każdy, kto ma dostęp do tablicy (jak dziś).
 
 ## Definicje
 - **Grupy użytkownika**: claim `groups` z tokena (ID tokena w sesji przeglądarki, access tokena przy Bearer), pełne ścieżki, np. `/developers`. Brak claimu = brak grup. Dodaję mapper „Group Membership” (`full.path: true`) do `temgi-web` i `temgi-cli`.
 - **Role użytkownika**: `realm_access.roles` z tokena. Do ID tokena dokładam mapper ról realmu (domyślnie są tylko w access tokenie).
-- **Admin**: użytkownik, którego role zawierają `temgi-admin` (nazwa konfigurowalna env `ADMIN_ROLE`, domyślnie `temgi-admin`).
+- **Admin**: użytkownik, którego role zawierają `admin` (nazwa konfigurowalna env `ADMIN_ROLE`, domyślnie `admin`).
 - **Widoczność tablicy (`access`)**: `everyone` (każdy zalogowany) albo `restricted` (tylko z listy reguł).
 - **Reguła dostępu**: `{ kind: "group", value: "/developers" }` albo `{ kind: "user", value: <sub>, label: <username> }`. Użytkownik identyfikowany po `sub` (stały); `label` tylko do wyświetlania.
 - **Ma dostęp do tablicy**: admin, albo tablica `everyone`, albo tablica `restricted` i (jedna z grup użytkownika równa się regule `group` **lub** `sub` użytkownika równa się regule `user`). Porównanie dokładne, z rozróżnieniem wielkości liter. Tablica `restricted` z pustą listą reguł = tylko admin.
@@ -42,7 +42,7 @@ Baza, migracja `0008_board_access.sql`:
 - `boards.access TEXT NOT NULL DEFAULT 'everyone' CHECK (access IN ('everyone','restricted'))` — istniejące tablice dostają `everyone`.
 - `board_access_rules (board_id UUID REFERENCES boards ON DELETE CASCADE, kind TEXT CHECK (kind IN ('group','user')), value TEXT NOT NULL, label TEXT, PRIMARY KEY (board_id, kind, value))`.
 
-Keycloak (realm demo): rola `temgi-admin` (ala), grupy `/developers` (ala, bartek) i `/design` (celina), mappery `groups` i ról realmu w ID tokenie, klient `temgi-admin-directory` (confidential, tylko service account, role `realm-management`: `query-groups`, `view-users`). Env: `KEYCLOAK_ADMIN_CLIENT_ID`, `KEYCLOAK_ADMIN_CLIENT_SECRET` (opcjonalne; bez nich panel działa, tylko bez podpowiedzi z Keycloaka i z ręcznym wpisaniem grupy).
+Keycloak (realm demo): rola realmu `admin` (ala), grupy `/developers` (ala, bartek) i `/design` (celina), mappery `groups` i ról realmu w ID tokenie, klient `temgi-admin-directory` (confidential, tylko service account, role `realm-management`: `query-groups`, `view-users`). Env: `KEYCLOAK_ADMIN_CLIENT_ID`, `KEYCLOAK_ADMIN_CLIENT_SECRET` (opcjonalne; bez nich panel działa, tylko bez podpowiedzi z Keycloaka i z ręcznym wpisaniem grupy).
 
 UI: w górnym menu użytkownika pozycja „Ustawienia tablic” (tylko gdy `is_admin`), trasa `#/admin/boards`. Lista tablic (nazwa, slug, dostęp), edycja: nazwa, kanał, przełącznik „Wszyscy / Tylko wybrani”, lista reguł z wyszukiwarką grup i użytkowników z Keycloaka (chipy z usuwaniem). Przycisk „Nowa tablica” w nawigacji widzi tylko admin.
 
