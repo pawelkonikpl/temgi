@@ -1,5 +1,10 @@
 /* Task view, after the "Ticket Detail View" mockup: action bar, two-column content, panels, Details card. */
-.ticket-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--gutter-md); }
+.ticket-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--gutter-md);
+  padding-bottom: var(--gutter-md); border-bottom: 1px solid var(--border-subtle);
+}
+.ticket-bar-actions { display: flex; align-items: center; gap: var(--gutter-sm); }
+.btn-huddle { padding-inline: var(--gutter-md); }
 .ticket-bar-left { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gutter-md); }
 .back-link {
   display: inline-flex; align-items: center; gap: var(--gutter-xs); padding: var(--gutter-xs) var(--gutter-sm);
@@ -8,7 +13,11 @@
 }
 .back-link:hover { background: var(--surface-container); color: var(--on-surface); }
 .back-link .msym { font-size: 14px; }
-.key-chip { background: var(--surface-container); padding: 2px var(--gutter-sm); border-radius: var(--radius-sm); }
+.key-chip {
+  color: var(--secondary); background: var(--surface-lowest); border: 1px solid var(--border-subtle);
+  padding: 2px var(--gutter-sm); border-radius: var(--radius-sm);
+}
+.pill-status { background: var(--surface-variant); color: var(--primary); }
 
 .ticket-layout { display: grid; grid-template-columns: 1fr; gap: var(--gutter-xl); align-items: start; }
 @media (min-width: 1280px) { .ticket-layout { grid-template-columns: minmax(0, 1fr) 320px; } }
@@ -28,7 +37,7 @@
 .criterion:hover { background: var(--surface-low); }
 .criterion-label { display: flex; align-items: flex-start; gap: var(--gutter-sm); padding: var(--gutter-sm); cursor: pointer; flex: 1; }
 .criterion-label input { margin-top: 2px; accent-color: var(--primary); width: 16px; height: 16px; flex: none; }
-.criterion-done { color: var(--on-surface-variant); text-decoration: line-through; }
+.criterion-done { color: var(--on-surface-variant); }
 .criterion-remove { opacity: 0; margin: var(--gutter-xs); }
 .criterion:hover .criterion-remove, .criterion-remove:focus-visible { opacity: 1; }
 .criteria-add { display: flex; gap: var(--gutter-sm); margin-top: var(--gutter-xs); }
@@ -38,9 +47,12 @@
 .linked-item {
   display: flex; align-items: center; justify-content: space-between; gap: var(--gutter-sm);
   padding: var(--gutter-md); border-radius: var(--radius); background: var(--surface-low); color: inherit; text-decoration: none;
-  transition: background-color var(--state-change);
+  border: 1px solid var(--border-subtle); font: inherit; text-align: left; cursor: pointer;
+  transition: background-color var(--state-change), border-color var(--state-change);
 }
 .linked-item:hover { background: var(--surface-container); }
+.linked-item:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; }
+.linked-item-main > .msym { flex: none; font-size: 15px; }
 .linked-item-main { display: flex; align-items: center; gap: var(--gutter-sm); min-width: 0; }
 .linked-item-main > div { min-width: 0; }
 
@@ -50,7 +62,8 @@
 .details-card { gap: var(--gutter-md); }
 @media (min-width: 1280px) { .details-card { position: sticky; top: calc(49px + var(--gutter-xl)); } }
 .details-field { display: flex; flex-direction: column; gap: var(--gutter-xs); }
-.details-field select { background: var(--surface-low); }
+.details-status { background: var(--surface-low); font: 600 13px/18px var(--font-body); letter-spacing: 0.01em; cursor: pointer; }
+.details-status:focus { background: var(--surface-lowest); }
 .details-row { display: flex; align-items: center; justify-content: space-between; gap: var(--gutter-sm); padding-top: var(--gutter-sm); border-top: 1px solid var(--border-subtle); min-height: 40px; }
 .details-row .input { max-width: 180px; padding: var(--gutter-xs) var(--gutter-sm); }
 .assignee-btn { display: inline-flex; align-items: center; gap: var(--gutter-sm); background: none; border: 0; padding: 2px var(--gutter-xs); border-radius: var(--radius); cursor: pointer; }
@@ -59,3 +72,34 @@
 .details-row a { text-decoration: none; }
 .details-row a:hover { text-decoration: underline; }
 .board-link:hover { text-decoration: underline; }
+
+/* Compact selects of the Details rows: priority as a pill (like the mockup's "High"), sprint as plain text. */
+.select-pill, .select-plain {
+  appearance: none; -webkit-appearance: none; cursor: pointer; border: 1px solid transparent;
+  transition: background-color var(--state-change), border-color var(--state-change);
+}
+.select-pill:focus-visible, .select-plain:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; }
+.select-pill {
+  padding: 2px var(--gutter-sm); border-radius: 9999px; text-align: center;
+  background: var(--surface-container); color: var(--on-surface);
+  font: 600 12px/16px var(--font-body); letter-spacing: 0.02em;
+}
+.select-pill:hover { border-color: var(--outline); }
+.priority-pill-low { color: var(--on-surface-variant); }
+.priority-pill-high, .priority-pill-urgent { background: var(--surface-variant); color: var(--primary); }
+.priority-pill-urgent { background: var(--primary); color: var(--on-primary); }
+.select-plain {
+  max-width: 180px; padding: 2px var(--gutter-sm); border-radius: var(--radius); text-align: right;
+  background: transparent; color: var(--on-surface); font: 600 13px/18px var(--font-body); letter-spacing: 0.01em;
+}
+.select-plain:hover:not(:disabled) { background: var(--surface-low); border-color: var(--border-subtle); }
+.select-plain:disabled { color: var(--on-surface-variant); cursor: default; }
+
+/* Labels sit under their heading, as input chips. */
+.details-row-stacked { flex-direction: column; align-items: stretch; }
+.details-card .details-row-stacked .label-editor { justify-content: flex-start; max-width: none; }
+.details-card .details-row-stacked .label-chip {
+  padding: var(--gutter-xs) var(--gutter-sm) var(--gutter-xs) var(--gutter-md); color: var(--on-surface);
+  font: 500 12px/16px var(--font-body); letter-spacing: 0.01em;
+}
+.details-card .details-row-stacked .label-input { flex: 1; min-width: 96px; max-width: none; padding: var(--gutter-xs) var(--gutter-sm); font-size: 13px; }

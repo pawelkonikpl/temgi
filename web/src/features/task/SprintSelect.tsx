@@ -10,7 +10,7 @@ export function SprintSelect({ task, onSave }: { task: Task; onSave: (sprint: st
   const choices = (sprints ?? []).filter((s) => s.state !== 'closed' || s.id === task.sprint);
   return (
     <select
-      key={`${task.sprint ?? ''}/${sprints ? 'loaded' : 'loading'}`} className="input" aria-label="Sprint"
+      key={`${task.sprint ?? ''}/${sprints ? 'loaded' : 'loading'}`} className="select-plain" aria-label="Sprint"
       disabled={!sprints} defaultValue={task.sprint ?? ''} onChange={(e) => onSave(e.target.value)}
     >
       <option value="">— none —</option>

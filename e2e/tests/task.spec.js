@@ -36,3 +36,24 @@ test('posts a comment signed by the current user', async ({ page }) => {
   await expect(comments.getByText('Soak test passed')).toBeVisible();
   await expect(comments.getByText('Ala Nowak').first()).toBeVisible();
 });
+
+test('the ticket bar shows the key and follows the status chosen in Details', async ({ page }) => {
+  const key = test.info().annotations.find((a) => a.type === 'task').description;
+  const bar = page.locator('.ticket-bar');
+  await expect(bar.getByText(key, { exact: true })).toBeVisible();
+  await expect(bar.locator('.pill-status')).toHaveText('To Do');
+  await page.getByLabel('Status', { exact: true }).selectOption('doing');
+  await expect(bar.locator('.pill-status')).toHaveText('Doing');
+  await expect(bar.getByRole('link', { name: /board$/ })).toBeVisible();
+});
+
+test('priority shows as a pill and labels as chips under their heading', async ({ page }) => {
+  const priority = page.getByLabel('Priority');
+  await expect(priority).toHaveClass(/priority-pill-medium/);
+  await priority.selectOption('high');
+  await expect(page.getByLabel('Priority')).toHaveClass(/priority-pill-high/);
+  await page.getByLabel('Add label').fill('latency');
+  await page.getByLabel('Add label').press('Enter');
+  await expect(page.locator('.details-row-stacked .label-chip', { hasText: 'latency' })).toBeVisible();
+  await expect(page.locator('.details-card')).not.toContainText(/story points/i);
+});

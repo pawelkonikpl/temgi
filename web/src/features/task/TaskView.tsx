@@ -1,18 +1,17 @@
-// Center pane (task view), after the "Ticket Detail View" mockup: action bar, title,
+// Center pane (task view), after the "Ticket Detail View" mockup: ticket bar, title,
 // description with acceptance criteria, linked work, transcripts, comments and the Details card.
-import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { isApiError } from '../../api/client';
 import { useBoards, useTaskContext } from '../../api/queries';
 import type { Board, Task, Thread } from '../../api/types';
 import { Icon } from '../../components/Icon';
-import { absoluteUrl, paths } from '../../lib/routes';
+import { paths } from '../../lib/routes';
 import { plural } from '../../lib/text';
 import { shortDate, timeAgo } from '../../lib/time';
-import { toast } from '../../store/toast';
 import { Comments } from './Comments';
 import { Criteria } from './Criteria';
 import { DetailsCard } from './DetailsCard';
+import { TicketBar } from './TicketBar';
 import { TranscriptsPanel } from './TranscriptsPanel';
 
 export function TaskRoute() {
@@ -31,7 +30,7 @@ function TaskView({ taskKey }: { taskKey: string }) {
   const board = boards.find((b) => b.slug === task.board);
   return (
     <>
-      <ActionBar task={task} board={board} />
+      <TicketBar task={task} board={board} />
       <div className="ticket-layout">
         <div className="ticket-main">
           <TitleBlock task={task} board={board} />
@@ -49,38 +48,6 @@ function TaskView({ taskKey }: { taskKey: string }) {
         <DetailsCard task={task} board={board} />
       </div>
     </>
-  );
-}
-
-function ActionBar({ task, board }: { task: Task; board: Board | undefined }) {
-  const [copied, setCopied] = useState(false);
-  const copyLink = async () => {
-    const url = absoluteUrl(paths.task(task.key));
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      toast(`Copy this link: ${url}`);
-    }
-  };
-  return (
-    <div className="ticket-bar">
-      <div className="ticket-bar-left">
-        <Link className="back-link" to={paths.board(task.board)}>
-          <Icon name="arrow_back" /><span className="label-lg">{board?.name ?? task.board} board</span>
-        </Link>
-        <span className="crumb-sep" aria-hidden="true">/</span>
-        <span className="mono-sm text-secondary key-chip">{task.key}</span>
-        <span className="pill pill-soft">{task.status_name}</span>
-      </div>
-      <div className="board-actions">
-        <button className="btn btn-secondary" type="button" onClick={() => void copyLink()}>{copied ? 'Link copied' : 'Copy link'}</button>
-        {board?.channel && (
-          <Link className="btn btn-blue" to={paths.call(board.channel)}><Icon name="headset_mic" />Start huddle</Link>
-        )}
-      </div>
-    </div>
   );
 }
 
@@ -110,7 +77,7 @@ function LinkedWork({ threads }: { threads: Thread[] }) {
             {threads.map((t) => (
               <Link key={t.root.id} className="linked-item" to={paths.channel(t.channel)}>
                 <div className="linked-item-main">
-                  <Icon name="chat_bubble_outline" className="text-muted" />
+                  <Icon name="chat_bubble_outline" className="text-secondary" />
                   <div>
                     <p className="label-lg truncate">#{t.channel}</p>
                     <p className="label-md text-muted truncate">{t.root.author}: {t.root.body}</p>
