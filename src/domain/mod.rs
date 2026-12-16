@@ -7,6 +7,7 @@ mod board;
 mod call;
 mod details;
 mod error;
+mod ice;
 mod model;
 mod ports;
 mod presence;
@@ -31,6 +32,7 @@ pub use call::{
 };
 pub use details::{Comment, Criterion, CriterionPatch, NewComment, NewCriterion, TaskDetailsRepo};
 pub use error::{DomainError, DomainResult};
+pub use ice::{IceCredentials, IceServer};
 pub use model::{
     Channel, Message, NewMessage, NewTask, PinOutcome, Task, TaskContext, TaskFilter, TaskKey,
     TaskPatch, Thread,

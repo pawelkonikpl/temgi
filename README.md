@@ -83,6 +83,9 @@ cd e2e && npm ci && npx playwright install chromium && npx playwright test
 The transcription UI tests run only when Temgi uses the fake speech server from `e2e/`
 (otherwise they are skipped): start `node e2e/fake-speech.mjs` and run Temgi with
 `STT_URL=http://localhost:8099/v1 OLLAMA_URL=http://localhost:8099 TRANSCRIPT_GRACE_SECS=1`.
+The TURN UI test runs only when Temgi has `TURN_SECRET` and `TURN_PUBLIC_IP` set to the
+machine's own non-loopback address (`hostname -I`): once camera access is granted, Chrome
+sends from that address, so a TURN server announced on `127.0.0.1` never answers it.
 
 CI (`.github/workflows/ci.yml`) runs `cargo fmt --check`, `cargo clippy`, both test suites on every pull
 request. The older `scripts/smoke-*.sh` checks still work against a running stack (they get a token
@@ -139,7 +142,7 @@ Contributions of any size are welcome: code, design, docs, bug reports or ideas.
 |---|---|---|
 | Tests | Unit tests for the pure validation in `src/domain/validate*.rs`, property tests for column replacement | `tests/` has the integration-test harness |
 | Tickets | Board filter chips for priority and labels, sorting a column by priority | `web/js/filters.js`, `web/js/views/task-fields.js` |
-| Huddles | TURN server support so calls work behind strict NATs | `ICE_SERVERS`, `src/api/rest/calls.rs`, `docker-compose.yml` |
+| Huddles | TURN over TCP/TLS on port 443 for networks that block UDP | `src/infra/turn/` |
 | Tests | Playwright tests for huddles (two browser contexts) and presence | `e2e/tests/` |
 | Chat | Live updates of channel messages (huddle notes appear only after a reload today) | `web/js/actions.js`, `src/api/rest/presence_ws.rs` |
 
@@ -147,7 +150,7 @@ Contributions of any size are welcome: code, design, docs, bug reports or ideas.
 
 - **Roles and permissions**: everyone signed in can do everything today; Keycloak realm roles are ready to use
 - **Assignees as users**: `assignee` is still free text, not a user id
-- **TURN server** and an SFU for huddles larger than 6
+- **An SFU** for huddles larger than 6
 - **Notifications and search** across tickets and chat
 - **More MCP tools**: create and update tasks, summarize a channel
 
@@ -165,7 +168,13 @@ Environment variables (see `.env.example`):
 | `PORT` | `3000` | HTTP port |
 | `MCP_ALLOWED_HOSTS` | `localhost,127.0.0.1,::1` | host names MCP clients may use to reach the server |
 | `WEB_DIR` | `web` | directory with the static UI |
-| `ICE_SERVERS` | `stun:stun.l.google.com:19302` | comma-separated STUN/TURN URLs handed to browsers |
+| `ICE_SERVERS` | `stun:stun.l.google.com:19302` | comma-separated STUN URLs handed to browsers |
+| `TURN_SECRET` / `TURN_PUBLIC_IP` | off | turn on the embedded TURN server (both required; secret ≥ 32 characters, public IPv4, see [docs/turn.md](docs/turn.md)) |
+| `TURN_PORT` | `3478` | UDP port of the TURN listener |
+| `TURN_RELAY_PORTS` | `49160-49200` | UDP relay port range (at most 1000 ports) |
+| `TURN_TTL` | `3600` | lifetime of TURN credentials in seconds (60-86400) |
+| `TURN_REALM` | `temgi` | TURN realm |
+| `TURN_URLS` | `turn:<TURN_PUBLIC_IP>:<TURN_PORT>?transport=udp` | TURN URLs handed to browsers, e.g. with a domain |
 | `RUST_LOG` | | tracing filter, e.g. `info` |
 | `APP_ORIGIN` | required | origin of the web UI, e.g. `http://localhost:3000`; the login callback is `<origin>/auth/callback` |
 | `OIDC_ISSUER` | required | public issuer URL, must equal the tokens' `iss`, e.g. `http://localhost:8080/realms/temgi` |
@@ -277,7 +286,12 @@ and `state {mic, cam, sharing}`; the server sends `welcome {peer_id, peers}`, `p
   docker compose exec ollama ollama pull llama3.2                               # download the notes model
   # then set STT_URL=http://localhost:8000/v1 and OLLAMA_URL=http://localhost:11434 and restart Temgi
   ```
-- There is no TURN server yet, so peers behind strict NATs may fail to connect.
+- **TURN** (optional): with `TURN_SECRET` and `TURN_PUBLIC_IP` set, Temgi runs a TURN server
+  over UDP in the same process, so calls also work behind strict NATs. `/call-config` hands each
+  signed-in user short-lived credentials (`<expiry>:<user id>`, HMAC-SHA1, coturn's
+  `use-auth-secret` format). The relay never talks to loopback, private, link-local or
+  multicast addresses, nor to the server itself outside its relay ports. Setup and firewall:
+  [docs/turn.md](docs/turn.md).
 
 ### Presence
 

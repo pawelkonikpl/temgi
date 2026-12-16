@@ -18,6 +18,7 @@ use temgi::api::auth::{AuthState, CookieSettings};
 use temgi::config_speech::SpeechOptions;
 use temgi::domain::SystemClock;
 use temgi::infra::memory::MemorySessions;
+use temgi::infra::turn::ConfiguredIce;
 use temgi::service::{AuthService, SessionPolicy};
 use temgi::{ServerOptions, build_router};
 
@@ -51,10 +52,26 @@ pub async fn spawn(pool: PgPool) -> TestApp {
 
 /// A server with the given transcription engines.
 pub async fn spawn_with(pool: PgPool, speech: SpeechOptions) -> TestApp {
+    spawn_server(pool, speech, stun_only()).await
+}
+
+/// A server handing out the given ICE configuration (TURN tests).
+pub async fn spawn_with_ice(pool: PgPool, ice: ConfiguredIce) -> TestApp {
+    spawn_server(pool, SpeechOptions::default(), ice).await
+}
+
+pub fn stun_only() -> ConfiguredIce {
+    ConfiguredIce {
+        stun: vec!["stun:stun.example:3478".into()],
+        turn: None,
+    }
+}
+
+async fn spawn_server(pool: PgPool, speech: SpeechOptions, ice: ConfiguredIce) -> TestApp {
     let server = ServerOptions {
         mcp_allowed_hosts: vec!["localhost".into(), "127.0.0.1".into()],
         web_dir: "web".into(),
-        ice_servers: vec!["stun:stun.example:3478".into()],
+        ice: Arc::new(ice),
         speech,
     };
     let app = build_router(pool, server, auth_state()).unwrap();

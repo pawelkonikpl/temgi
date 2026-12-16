@@ -1,6 +1,7 @@
 use anyhow::Context;
 
 use crate::config_speech::SpeechOptions;
+use crate::config_turn::TurnConfig;
 use crate::infra::oidc::OidcSettings;
 
 /// Runtime configuration read from environment variables.
@@ -15,6 +16,8 @@ pub struct Config {
     pub ice_servers: Vec<String>,
     pub auth: AuthConfig,
     pub speech: SpeechOptions,
+    /// Embedded TURN server; `None` when `TURN_SECRET`/`TURN_PUBLIC_IP` are unset.
+    pub turn: Option<TurnConfig>,
 }
 
 /// Login through an OpenID Connect provider (Keycloak).
@@ -96,6 +99,7 @@ impl Config {
             ice_servers,
             auth: AuthConfig::from_env()?,
             speech: SpeechOptions::from_env()?,
+            turn: TurnConfig::from_env()?,
         })
     }
 }
