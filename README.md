@@ -60,7 +60,7 @@ claude mcp add --transport http temgi http://localhost:3000/mcp \
 The `Makefile` wraps the commands below; `make` alone lists every target.
 
 ```bash
-make setup   # .env from .env.example, UI packages, Rust crates
+make setup   # checks Rust (1.94+), .env from .env.example, UI packages, Rust crates
 make dev     # Postgres + Keycloak in Docker, then UI watch and the server together (Ctrl+C stops both)
 make seed    # demo data, once the app runs
 make check   # what CI runs: rustfmt, clippy, UI type check, lint and build, API tests
@@ -68,7 +68,7 @@ make check   # what CI runs: rustfmt, clippy, UI type check, lint and build, API
 
 Other targets: `up` / `down` / `logs` / `reset` (Docker; `reset` deletes the data), `stack` (everything
 in Docker), `run` (build the UI once, then the server), `web`, `watch`, `test`, `e2e-install`, `e2e`,
-`fmt`, `lint`, `token` (`make token USER_NAME=bartek`) and `clean`. `cargo run` does not read `.env`,
+`fmt`, `lint`, `rust` (checks that `rustc` is new enough; if not, `rustup update stable`), `token` (`make token USER_NAME=bartek`) and `clean`. `cargo run` does not read `.env`,
 so the targets load it for you.
 
 ### Developing without the app container

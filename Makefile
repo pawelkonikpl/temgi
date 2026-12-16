@@ -1,5 +1,5 @@
 # Everyday commands for Temgi. Run `make` (or `make help`) to list them.
-# Needs: Docker (compose v2), Rust (cargo), Bun 1.4+, jq for `make seed`, Node 22 for `make e2e`.
+# Needs: Docker (compose v2), Rust 1.94+ (rustup), Bun 1.4+, jq for `make seed`, Node 22 for `make e2e`.
 
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
@@ -16,8 +16,10 @@ COMPOSE ?= docker compose
 BUN     ?= bun
 CARGO   ?= cargo
 USER_NAME ?= ala
+# Oldest rustc that builds Temgi: the rust-version in Cargo.toml.
+RUST_MIN := $(shell sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml)
 
-.PHONY: help env setup up stack down logs reset web watch run dev seed token \
+.PHONY: help env rust setup up stack down logs reset web watch run dev seed token \
         test e2e-install e2e fmt lint check clean
 
 help: ## List the targets
@@ -28,7 +30,14 @@ help: ## List the targets
 env: ## Create .env from .env.example (keeps an existing .env)
 	@test -f .env || { cp .env.example .env && echo "Created .env from .env.example"; }
 
-setup: env ## Install everything: .env, UI packages, Rust crates
+rust: ## Check that rustc is at least Cargo.toml's rust-version
+	@have=$$(rustc --version 2>/dev/null | awk '{print $$2}'); \
+	if [ -z "$$have" ]; then echo "rustc not found: install Rust from https://rustup.rs" >&2; exit 1; fi; \
+	if ! awk -v have="$$have" -v need="$(RUST_MIN)" 'BEGIN { split(have, h, "[.-]"); split(need, n, "."); \
+	    for (i = 1; i <= 3; i++) { if (h[i] + 0 != n[i] + 0) exit !(h[i] + 0 > n[i] + 0) } }'; then \
+	  echo "rustc $$have is too old: Temgi needs $(RUST_MIN) or newer. Run: rustup update stable" >&2; exit 1; fi
+
+setup: env rust ## Install everything: .env, UI packages, Rust crates
 	cd web && $(BUN) install
 	$(CARGO) fetch
 
@@ -57,10 +66,10 @@ web: ## Build the UI into web/dist
 watch: ## Rebuild the UI on every change (keep it running)
 	cd web && $(BUN) run watch
 
-run: env up web ## Build the UI and run the server on :3000
+run: env rust up web ## Build the UI and run the server on :3000
 	$(CARGO) run
 
-dev: env up ## UI watch + server together; Ctrl+C stops both
+dev: env rust up ## UI watch + server together; Ctrl+C stops both
 	cd web && $(BUN) install
 	@(cd web && exec $(BUN) run watch) & watch_pid=$$!; \
 	trap 'kill $$watch_pid 2>/dev/null' EXIT INT TERM; \
@@ -75,7 +84,7 @@ token: ## Print a dev access token (USER_NAME=ala|bartek|celina)
 
 ## --- Quality -------------------------------------------------------------
 
-test: env ## Rust API integration tests (starts Postgres)
+test: env rust ## Rust API integration tests (starts Postgres)
 	$(COMPOSE) up -d --wait db
 	$(CARGO) test
 
@@ -88,7 +97,7 @@ e2e: ## Playwright UI tests (app must be running: make run, once make e2e-instal
 fmt: ## Format the Rust code
 	$(CARGO) fmt
 
-lint: ## What CI checks: rustfmt, clippy, UI type check and lint
+lint: rust ## What CI checks: rustfmt, clippy, UI type check and lint
 	$(CARGO) fmt --check
 	$(CARGO) clippy --all-targets -- -D warnings
 	cd web && $(BUN) run typecheck && $(BUN) run lint
