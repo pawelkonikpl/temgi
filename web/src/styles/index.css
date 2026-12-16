@@ -1,0 +1,12 @@
+/* Global styles, in the order the old index.html linked them. */
+@import './tokens.css';
+@import './controls.css';
+@import './layout.css';
+@import './board.css';
+@import './chat.css';
+@import './dialog.css';
+@import './task.css';
+@import './fields.css';
+@import './call.css';
+@import './presence.css';
+@import './transcripts.css';
