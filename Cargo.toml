@@ -2,6 +2,8 @@
 name = "temgi"
 version = "0.1.0"
 edition = "2024"
+# Oldest Rust that builds every dependency (sqlx 0.9 needs 1.94); `make` checks it too.
+rust-version = "1.94"
 license = "MIT"
 
 [dependencies]
