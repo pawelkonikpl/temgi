@@ -58,6 +58,7 @@ impl IdentityProvider for FakeProvider {
             sub: "u1".into(),
             name: Some("Ala".into()),
             preferred_username: Some("ala".into()),
+            ..Default::default()
         })
     }
     async fn end_session_url(&self, _: &str) -> Result<Option<String>, AuthError> {

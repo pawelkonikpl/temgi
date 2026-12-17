@@ -2,6 +2,8 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::BoardAccess;
+
 /// A kanban board whose columns (task statuses) are stored data, not code.
 #[derive(Debug, Clone, Serialize)]
 pub struct Board {
@@ -12,6 +14,9 @@ pub struct Board {
     pub channel: Option<String>,
     /// Columns ordered left to right.
     pub columns: Vec<Column>,
+    /// Who may open the board; only the admin API shows it.
+    #[serde(skip)]
+    pub access: BoardAccess,
     pub created_at: DateTime<Utc>,
 }
 
@@ -50,6 +55,9 @@ pub struct NewBoard {
     pub channel: Option<String>,
     #[serde(default)]
     pub columns: Vec<ColumnSpec>,
+    /// Set by the admin API; boards created elsewhere are open to everyone.
+    #[serde(skip)]
+    pub access: BoardAccess,
 }
 
 /// Partial update; `channel: ""` detaches the channel.

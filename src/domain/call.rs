@@ -105,6 +105,7 @@ impl ServerMsg {
             DomainError::NotFound(_) => "not_found",
             DomainError::Conflict(_) => "room_full",
             DomainError::Forbidden(_) => "forbidden",
+            DomainError::Unavailable(_) => "unavailable",
             DomainError::Internal(_) => "internal",
         };
         Self::error(code, err.to_string())

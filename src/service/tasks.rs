@@ -2,39 +2,36 @@ use std::sync::Arc;
 
 use chrono::Utc;
 
+use super::access::BoardGate;
 use super::sprints::{assignable_sprint, check_sprint_filter};
 use crate::domain::{
-    Board, BoardRepo, DomainError, DomainResult, NewTask, Priority, SprintRepo, Task, TaskFilter,
-    TaskKey, TaskPatch, TaskRepo, normalize_labels, not_null, validate_new_task, validate_patch,
+    Board, CurrentUser, DomainError, DomainResult, NewTask, Priority, SprintRepo, Task, TaskFilter,
+    TaskPatch, TaskRepo, normalize_labels, not_null, validate_new_task, validate_patch,
 };
 
 #[derive(Clone)]
 pub struct TaskService {
     repo: Arc<dyn TaskRepo>,
-    boards: Arc<dyn BoardRepo>,
+    gate: BoardGate,
     sprints: Arc<dyn SprintRepo>,
 }
 
 impl TaskService {
-    pub fn new(
-        repo: Arc<dyn TaskRepo>,
-        boards: Arc<dyn BoardRepo>,
-        sprints: Arc<dyn SprintRepo>,
-    ) -> Self {
+    pub fn new(repo: Arc<dyn TaskRepo>, gate: BoardGate, sprints: Arc<dyn SprintRepo>) -> Self {
         Self {
             repo,
-            boards,
+            gate,
             sprints,
         }
     }
 
-    pub async fn create(&self, mut task: NewTask) -> DomainResult<Task> {
+    pub async fn create(&self, user: &CurrentUser, mut task: NewTask) -> DomainResult<Task> {
         validate_new_task(&task)?;
         let (priority, labels) = new_task_fields(&mut task)?;
         if task.board.trim().is_empty() {
             return Err(DomainError::Validation("board is required".into()));
         }
-        let board = self.boards.get(task.board.trim()).await?;
+        let board = self.gate.board(user, task.board.trim()).await?;
         let status = match task.status.take() {
             Some(status) => status,
             None => first_column(&board)?,
@@ -53,7 +50,7 @@ impl TaskService {
     }
 
     /// A status filter needs a board, because column keys are per board.
-    pub async fn list(&self, filter: TaskFilter) -> DomainResult<Vec<Task>> {
+    pub async fn list(&self, user: &CurrentUser, filter: TaskFilter) -> DomainResult<Vec<Task>> {
         match (&filter.board, &filter.status) {
             (None, Some(_)) => {
                 return Err(DomainError::Validation(
@@ -61,7 +58,7 @@ impl TaskService {
                 ));
             }
             (Some(slug), status) => {
-                let board = self.boards.get(slug).await?;
+                let board = self.gate.board(user, slug).await?;
                 if let Some(status) = status {
                     check_status(&board, status)?;
                 }
@@ -71,20 +68,30 @@ impl TaskService {
         if let Some(sprint) = filter.sprint {
             check_sprint_filter(self.sprints.as_ref(), filter.board.as_deref(), sprint).await?;
         }
-        self.repo.list(&filter).await
+        let mut tasks = self.repo.list(&filter).await?;
+        if filter.board.is_none() && !user.is_admin {
+            let visible = self.gate.board_slugs(user).await?;
+            tasks.retain(|t| visible.contains(&t.board));
+        }
+        Ok(tasks)
     }
 
-    pub async fn get(&self, key: &str) -> DomainResult<Task> {
-        self.repo.get(key.parse::<TaskKey>()?).await
+    pub async fn get(&self, user: &CurrentUser, key: &str) -> DomainResult<Task> {
+        self.gate.task(user, key).await
     }
 
-    pub async fn update(&self, key: &str, patch: TaskPatch) -> DomainResult<Task> {
+    pub async fn update(
+        &self,
+        user: &CurrentUser,
+        key: &str,
+        patch: TaskPatch,
+    ) -> DomainResult<Task> {
         validate_patch(&patch)?;
         let priority = parse_priority(not_null("priority", patch.priority)?)?;
         let labels = not_null("labels", patch.labels)?
             .map(|raw| normalize_labels(&raw))
             .transpose()?;
-        let mut task = self.get(key).await?;
+        let mut task = self.get(user, key).await?;
         if let Some(priority) = priority {
             task.priority = priority;
         }
@@ -98,7 +105,7 @@ impl TaskService {
             task.description = description;
         }
         if let Some(status) = patch.status {
-            check_status(&self.boards.get(&task.board).await?, &status)?;
+            check_status(&self.gate.board(user, &task.board).await?, &status)?;
             task.status = status;
         }
         if let Some(sprint) = patch.sprint {

@@ -4,6 +4,7 @@
 
 #![allow(dead_code)] // each test binary uses a different part of the harness
 
+pub mod fake_directory;
 pub mod fake_idp;
 pub mod fake_speech;
 pub mod huddle;
@@ -73,6 +74,7 @@ async fn spawn_server(pool: PgPool, speech: SpeechOptions, ice: ConfiguredIce) -
         web_dir: "web".into(),
         ice: Arc::new(ice),
         speech,
+        directory: Some(Arc::new(fake_directory::FakeDirectory)),
     };
     let app = build_router(pool, server, auth_state()).unwrap();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();

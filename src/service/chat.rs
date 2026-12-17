@@ -2,19 +2,20 @@ use std::sync::Arc;
 
 use uuid::Uuid;
 
+use super::access::BoardGate;
 use crate::domain::{
     Channel, ChatRepo, CurrentUser, DomainError, DomainResult, Message, NewMessage, PinOutcome,
-    TaskKey, TaskRepo, validate_channel_name, validate_new_message,
+    validate_channel_name, validate_new_message,
 };
 
 #[derive(Clone)]
 pub struct ChatService {
     chat: Arc<dyn ChatRepo>,
-    tasks: Arc<dyn TaskRepo>,
+    tasks: BoardGate,
 }
 
 impl ChatService {
-    pub fn new(chat: Arc<dyn ChatRepo>, tasks: Arc<dyn TaskRepo>) -> Self {
+    pub fn new(chat: Arc<dyn ChatRepo>, tasks: BoardGate) -> Self {
         Self { chat, tasks }
     }
 
@@ -50,8 +51,13 @@ impl ChatService {
     }
 
     /// Pins the thread rooted at `message_id` to the task.
-    pub async fn pin(&self, task_key: &str, message_id: Uuid) -> DomainResult<PinOutcome> {
-        let task = self.tasks.get(task_key.parse::<TaskKey>()?).await?;
+    pub async fn pin(
+        &self,
+        user: &CurrentUser,
+        task_key: &str,
+        message_id: Uuid,
+    ) -> DomainResult<PinOutcome> {
+        let task = self.tasks.task(user, task_key).await?;
         let message = self.chat.get_message(message_id).await?;
         if message.parent_id.is_some() {
             return Err(DomainError::Validation(

@@ -17,14 +17,16 @@ use tower_http::services::ServeDir;
 use crate::api::auth::{AuthState, CookieSettings, require_user};
 use crate::config::AuthConfig;
 use crate::config_speech::SpeechOptions;
-use crate::domain::{IceCredentials, SystemClock};
+use crate::domain::{IceCredentials, IdentityDirectory, SystemClock};
 use crate::infra::memory::{MemoryCallRooms, MemoryPresence, MemorySessions};
 use crate::infra::oidc::OidcProvider;
 use crate::infra::postgres::{
     PgBoardRepo, PgChatRepo, PgSprintRepo, PgTaskDetailsRepo, PgTaskRepo, PgTranscriptRepo,
 };
 use crate::infra::speech::{OllamaSummarizer, WhisperStt};
-use crate::service::{AuthService, LiveRegistries, Repos, Services, SessionPolicy, SpeechEngines};
+use crate::service::{
+    AuthService, Externals, LiveRegistries, Repos, Services, SessionPolicy, SpeechEngines,
+};
 
 /// Server settings `build_app` needs besides the database pool and authentication.
 pub struct ServerOptions {
@@ -34,6 +36,8 @@ pub struct ServerOptions {
     pub ice: Arc<dyn IceCredentials>,
     /// Huddle transcription engines; all `None` turns it off.
     pub speech: SpeechOptions,
+    /// Keycloak's group and user directory for the admin panel; `None` turns the search off.
+    pub directory: Option<Arc<dyn IdentityDirectory>>,
 }
 
 /// Everything `build_app` needs besides the database pool.
@@ -70,7 +74,12 @@ pub fn build_router(
         presence: Arc::new(MemoryPresence::new()),
     };
     let engines = speech_engines(server.speech)?;
-    let services = Services::new(repos, live, server.ice, engines);
+    let ext = Externals {
+        ice: server.ice,
+        engines,
+        directory: server.directory,
+    };
+    let services = Services::new(repos, live, ext);
     let protected = api::rest::router(services.clone())
         .nest_service(
             "/mcp",
@@ -109,7 +118,8 @@ fn auth_state(config: AuthConfig) -> anyhow::Result<AuthState> {
         Arc::new(MemorySessions::new()),
         Arc::new(SystemClock),
         SessionPolicy::default(),
-    );
+    )
+    .with_admin_role(config.admin_role);
     Ok(AuthState {
         service,
         cookies: CookieSettings {

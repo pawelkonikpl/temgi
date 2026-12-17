@@ -1,13 +1,13 @@
 use std::sync::Arc;
 
+use super::access::BoardGate;
 use crate::domain::{
-    ChatRepo, DomainResult, SprintRepo, TaskContext, TaskDetailsRepo, TaskKey, TaskRepo,
-    TranscriptRepo,
+    ChatRepo, CurrentUser, DomainResult, SprintRepo, TaskContext, TaskDetailsRepo, TranscriptRepo,
 };
 
 #[derive(Clone)]
 pub struct ContextService {
-    tasks: Arc<dyn TaskRepo>,
+    tasks: BoardGate,
     chat: Arc<dyn ChatRepo>,
     details: Arc<dyn TaskDetailsRepo>,
     sprints: Arc<dyn SprintRepo>,
@@ -16,7 +16,7 @@ pub struct ContextService {
 
 impl ContextService {
     pub fn new(
-        tasks: Arc<dyn TaskRepo>,
+        tasks: BoardGate,
         chat: Arc<dyn ChatRepo>,
         details: Arc<dyn TaskDetailsRepo>,
         sprints: Arc<dyn SprintRepo>,
@@ -32,8 +32,8 @@ impl ContextService {
     }
 
     /// The task plus its sprint, pinned threads and transcripts, acceptance criteria and comments.
-    pub async fn get(&self, task_key: &str) -> DomainResult<TaskContext> {
-        let task = self.tasks.get(task_key.parse::<TaskKey>()?).await?;
+    pub async fn get(&self, user: &CurrentUser, task_key: &str) -> DomainResult<TaskContext> {
+        let task = self.tasks.task(user, task_key).await?;
         let threads = self.chat.pinned_threads(task.id).await?;
         let criteria = self.details.criteria(task.id).await?;
         let comments = self.details.comments(task.id).await?;

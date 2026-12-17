@@ -1,5 +1,6 @@
 //! Use cases shared by the REST and MCP layers.
 
+mod access;
 mod auth;
 mod auth_crypto;
 #[cfg(test)]
@@ -9,6 +10,7 @@ mod calls;
 mod chat;
 mod context;
 mod details;
+mod directory;
 mod markdown;
 mod markdown_transcripts;
 mod presence;
@@ -19,6 +21,7 @@ mod transcripts;
 
 use std::sync::Arc;
 
+pub use access::BoardGate;
 pub use auth::{AuthService, CallbackParams, LoginResult, SessionPolicy};
 pub use auth_crypto::sanitize_return_to;
 pub use boards::BoardService;
@@ -26,6 +29,7 @@ pub use calls::CallService;
 pub use chat::ChatService;
 pub use context::ContextService;
 pub use details::TaskDetailsService;
+pub use directory::DirectoryService;
 pub use markdown::{render_boards, render_context, render_sprints, render_task_list};
 pub use markdown_transcripts::{render_transcript, render_transcript_list};
 pub use presence::PresenceService;
@@ -34,8 +38,8 @@ pub use tasks::TaskService;
 pub use transcripts::{SpeechEngines, TranscriptService};
 
 use crate::domain::{
-    BoardRepo, CallRooms, ChatRepo, IceCredentials, PresenceRegistry, SprintRepo, TaskDetailsRepo,
-    TaskRepo, TranscriptRepo,
+    BoardRepo, CallRooms, ChatRepo, IceCredentials, IdentityDirectory, PresenceRegistry,
+    SprintRepo, TaskDetailsRepo, TaskRepo, TranscriptRepo,
 };
 
 /// Repositories every service is built from.
@@ -54,6 +58,14 @@ pub struct LiveRegistries {
     pub presence: Arc<dyn PresenceRegistry>,
 }
 
+/// Outside systems the services call besides the database.
+pub struct Externals {
+    pub ice: Arc<dyn IceCredentials>,
+    pub engines: SpeechEngines,
+    /// Keycloak's group and user directory for the admin panel; `None` when not configured.
+    pub directory: Option<Arc<dyn IdentityDirectory>>,
+}
+
 /// All services, wired once and cloned cheaply into each API layer.
 #[derive(Clone)]
 pub struct Services {
@@ -66,15 +78,16 @@ pub struct Services {
     pub calls: CallService,
     pub presence: PresenceService,
     pub transcripts: TranscriptService,
+    pub directory: DirectoryService,
 }
 
 impl Services {
-    pub fn new(
-        repos: Repos,
-        live: LiveRegistries,
-        ice: Arc<dyn IceCredentials>,
-        engines: SpeechEngines,
-    ) -> Self {
+    pub fn new(repos: Repos, live: LiveRegistries, ext: Externals) -> Self {
+        let Externals {
+            ice,
+            engines,
+            directory,
+        } = ext;
         let Repos {
             tasks,
             chat,
@@ -84,22 +97,24 @@ impl Services {
             transcripts,
         } = repos;
         let calls = CallService::new(chat.clone(), live.rooms, ice);
+        let gate = BoardGate::new(boards.clone(), tasks.clone());
         Self {
             presence: PresenceService::new(live.presence),
+            directory: DirectoryService::new(directory),
             transcripts: TranscriptService::new(
                 transcripts.clone(),
                 chat.clone(),
-                tasks.clone(),
+                gate.clone(),
                 calls.clone(),
                 engines,
             ),
             calls,
-            boards: BoardService::new(boards.clone(), chat.clone()),
-            sprints: SprintService::new(sprints.clone(), boards.clone()),
-            tasks: TaskService::new(tasks.clone(), boards, sprints.clone()),
-            chat: ChatService::new(chat.clone(), tasks.clone()),
-            details: TaskDetailsService::new(tasks.clone(), details.clone()),
-            context: ContextService::new(tasks, chat, details, sprints, transcripts),
+            boards: BoardService::new(boards, chat.clone(), gate.clone()),
+            sprints: SprintService::new(sprints.clone(), gate.clone()),
+            tasks: TaskService::new(tasks, gate.clone(), sprints.clone()),
+            chat: ChatService::new(chat.clone(), gate.clone()),
+            details: TaskDetailsService::new(gate.clone(), details.clone()),
+            context: ContextService::new(gate, chat, details, sprints, transcripts),
         }
     }
 }

@@ -2,7 +2,9 @@ use std::sync::Arc;
 
 use temgi::config::Config;
 use temgi::config_turn::TurnConfig;
+use temgi::domain::IdentityDirectory;
 use temgi::domain::{Clock, SystemClock};
+use temgi::infra::keycloak::KeycloakDirectory;
 use temgi::infra::postgres;
 use temgi::infra::turn::{ConfiguredIce, PeerPolicy, TurnIssuer, TurnServer};
 use temgi::{AppOptions, ServerOptions, build_app};
@@ -29,12 +31,22 @@ async fn main() -> anyhow::Result<()> {
             clock,
         }),
     };
+    let directory = match config.auth.directory.clone() {
+        Some(settings) => {
+            Some(Arc::new(KeycloakDirectory::new(settings)?) as Arc<dyn IdentityDirectory>)
+        }
+        None => {
+            tracing::info!("KEYCLOAK_ADMIN_CLIENT_* unset: the admin panel offers no group search");
+            None
+        }
+    };
     let options = AppOptions {
         server: ServerOptions {
             mcp_allowed_hosts: config.mcp_allowed_hosts,
             web_dir: config.web_dir,
             ice: Arc::new(ice),
             speech: config.speech,
+            directory,
         },
         auth: config.auth,
     };

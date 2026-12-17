@@ -8,11 +8,11 @@ use chrono::Utc;
 use uuid::Uuid;
 
 use super::CallService;
+use super::access::BoardGate;
 use super::transcript_notes::{NOTES_AUTHOR, channel_note};
 use crate::domain::{
     AudioChunk, ChatRepo, CurrentUser, DomainError, DomainResult, NewMessage, Segment, ServerMsg,
-    SpeechToText, Summarizer, TaskKey, TaskRepo, Transcript, TranscriptRepo, TranscriptStatus,
-    validate_chunk,
+    SpeechToText, Summarizer, Transcript, TranscriptRepo, TranscriptStatus, validate_chunk,
 };
 
 /// The engines; without speech-to-text transcription is off, without a summarizer the
@@ -29,7 +29,7 @@ pub struct SpeechEngines {
 pub struct TranscriptService {
     repo: Arc<dyn TranscriptRepo>,
     chat: Arc<dyn ChatRepo>,
-    tasks: Arc<dyn TaskRepo>,
+    tasks: BoardGate,
     calls: CallService,
     engines: SpeechEngines,
 }
@@ -38,7 +38,7 @@ impl TranscriptService {
     pub fn new(
         repo: Arc<dyn TranscriptRepo>,
         chat: Arc<dyn ChatRepo>,
-        tasks: Arc<dyn TaskRepo>,
+        tasks: BoardGate,
         calls: CallService,
         engines: SpeechEngines,
     ) -> Self {
@@ -263,8 +263,13 @@ impl TranscriptService {
     }
 
     /// Idempotent; returns whether a new pin was created. Only finished transcripts.
-    pub async fn pin(&self, task_key: &str, transcript_id: Uuid) -> DomainResult<bool> {
-        let task = self.tasks.get(task_key.parse::<TaskKey>()?).await?;
+    pub async fn pin(
+        &self,
+        user: &CurrentUser,
+        task_key: &str,
+        transcript_id: Uuid,
+    ) -> DomainResult<bool> {
+        let task = self.tasks.task(user, task_key).await?;
         let t = self.repo.get(transcript_id).await?;
         if matches!(
             t.status,
