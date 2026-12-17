@@ -27,6 +27,9 @@ test('an admin restricts a board to a group and others lose it', async ({ page, 
   await expect(bartek.getByRole('button', { name: 'Add board' })).toHaveCount(0);
   await expect(bartek.getByRole('link', { name: `Board ${slug}` })).toHaveCount(0);
   expect((await bartek.request.get(`/boards/${slug}`)).status()).toBe(404);
+  await bartek.goto('/#/boards/default');
+  await expect(bartek.getByRole('button', { name: 'Configure columns' })).toBeVisible();
+  await expect(bartek.getByRole('button', { name: 'Link channel' })).toHaveCount(0);
   await bartek.goto('/#/admin/boards');
   await expect(bartek.getByText('Board settings are for admins.')).toBeVisible();
   await context.close();
