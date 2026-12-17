@@ -1,6 +1,6 @@
 # Panel ustawień tablic i dostępu z Keycloaka
 
-Status: draft
+Status: approved
 
 ## Cel
 Dziś każdy zalogowany widzi i zmienia każdą tablicę, a tablicę może założyć każdy (REST i MCP). Dodaję panel administracyjny, w którym admin zakłada tablice, zmienia ich nazwy i decyduje, kto ma do danej tablicy dostęp, na podstawie tego, co zwraca Keycloak (grupy i użytkownicy). Dostęp jest egzekwowany w backendzie (REST, WebSocket, MCP), a nie tylko chowany w UI.
