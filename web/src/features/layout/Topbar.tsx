@@ -1,11 +1,13 @@
 // Top application bar: brand, crumb of the open view, ticket search (⌘K / Ctrl+K), the signed-in
 // user's name with a sign-out button, and their avatar with a presence dot (opens the status menu).
+// Admins also get a link to Board settings.
 import { useEffect, useRef } from 'react';
+import { Link } from 'react-router';
 import { useBoards } from '../../api/queries';
 import type { Board, CurrentUser } from '../../api/types';
 import { BrandMark } from '../../components/BrandMark';
 import { Icon } from '../../components/Icon';
-import { useCurrentView, type View } from '../../lib/routes';
+import { paths, useCurrentView, type View } from '../../lib/routes';
 import { toastError } from '../../store/toast';
 import { setQuery, useUiStore } from '../../store/ui';
 import { logout } from '../auth/session';
@@ -47,6 +49,14 @@ export function Topbar({ me }: { me: CurrentUser }) {
         <kbd>⌘K</kbd>
       </div>
       <div className="topbar-right">
+        {me.is_admin && (
+          <Link
+            className="icon-btn" to={paths.boardSettings} title="Board settings" aria-label="Board settings"
+            aria-current={view.kind === 'admin' ? 'page' : undefined}
+          >
+            <Icon name="admin_panel_settings" />
+          </Link>
+        )}
         <div className="user-pill">
           <span className="pill-dot">{name && <PresenceDot name={name} />}</span>
           <span className="user-name">{name}</span>
@@ -75,6 +85,7 @@ function crumbText(view: View, boards: Board[]): string {
     case 'channel':
     case 'call': return `#${view.channel}`;
     case 'board': return boards.find((b) => b.slug === view.board)?.name ?? 'No board';
+    case 'admin': return 'Board settings';
     case 'none': return 'No board';
   }
 }

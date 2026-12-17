@@ -15,4 +15,6 @@ export const keys = {
   transcripts: (channel: string) => ['transcripts', channel] as const,
   transcript: (id: string) => ['transcript', id] as const,
   activeCalls: ['calls'] as const,
+  adminBoards: ['admin', 'boards'] as const,
+  directory: (kind: 'group' | 'user', q: string) => ['admin', 'directory', kind, q] as const,
 };

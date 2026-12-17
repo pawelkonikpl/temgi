@@ -4,6 +4,8 @@ export interface CurrentUser {
   id: string;
   name: string;
   username: string;
+  /** Has the Keycloak admin role: opens Board settings, creates boards. */
+  is_admin: boolean;
 }
 
 export interface Column {
@@ -19,6 +21,40 @@ export interface Board {
   channel: string | null;
   columns: Column[];
   created_at: string;
+}
+
+/** Who may open a board: everyone signed in, or only the groups and users in `rules`. */
+export type BoardVisibility = 'everyone' | 'restricted';
+
+export interface AccessRule {
+  /** `group`: a full Keycloak group path (`/design`); `user`: a Keycloak user id. */
+  kind: 'group' | 'user';
+  value: string;
+  /** Shown for user rules (the username). */
+  label?: string | null;
+}
+
+/** A board with its access settings, as the admin API sends it. */
+export interface AdminBoard extends Board {
+  access: BoardVisibility;
+  rules: AccessRule[];
+}
+
+export interface AdminBoardPatch {
+  name?: string;
+  channel?: string;
+  access?: BoardVisibility;
+  rules?: AccessRule[];
+}
+
+export interface DirectoryGroup {
+  path: string;
+}
+
+export interface DirectoryUser {
+  id: string;
+  username: string;
+  name: string;
 }
 
 export interface NewBoard {

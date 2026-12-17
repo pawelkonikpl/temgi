@@ -1,6 +1,7 @@
 #!/bin/bash
 # Fills a fresh database with demo data: channel #general linked to the default board,
-# three tickets, a conversation mentioning them and one thread pinned to a ticket.
+# three tickets, a conversation mentioning them and one thread pinned to a ticket, plus a
+# Design board restricted to the /design group.
 # Uses only the public REST API, signed in through Keycloak as the demo users Ala, Bartek and
 # Celina (scripts/dev-token.sh), so each message has its real author. Safe to re-run: does nothing when #general already exists.
 # Plan and acceptance criteria: .github/task/demo-seed.md
@@ -61,6 +62,10 @@ seed() {
   say "Ala" "Should we demo this on Friday?" >/dev/null
   say "Celina" "Yes, let's do a huddle on Friday at 10." >/dev/null
   api POST "/tasks/$login/pins" "$(jq -nc --arg m "$root" '{message_id:$m}')" >/dev/null
+
+  # A board only the /design group (Celina) and admins (Ala) may open; Bartek does not see it.
+  api POST /admin/boards '{"slug":"design","name":"Design","columns":[{"key":"todo","name":"To Do"},{"key":"done","name":"Done"}],"access":"restricted","rules":[{"kind":"group","value":"/design"}]}' >/dev/null
+  api POST /tasks '{"board":"design","title":"New logo","assignee":"Celina"}' >/dev/null
 }
 
 check_preconditions

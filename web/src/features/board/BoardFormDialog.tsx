@@ -6,7 +6,8 @@ import { paths } from '../../lib/routes';
 import { toKey } from '../../lib/text';
 import { createBoard } from './actions';
 
-export function BoardFormDialog({ onClose }: { onClose: () => void }) {
+/** `stay`: keep the current view after creating (Board settings), instead of opening the board. */
+export function BoardFormDialog({ onClose, stay = false }: { onClose: () => void; stay?: boolean }) {
   const channels = useChannels().data ?? [];
   const navigate = useNavigate();
   return (
@@ -32,7 +33,7 @@ export function BoardFormDialog({ onClose }: { onClose: () => void }) {
           columns: (v.columns ?? '').split(',').map((n) => n.trim()).filter(Boolean)
             .map((col) => ({ key: toKey(col), name: col })),
         });
-        void navigate(paths.board(board.slug));
+        if (!stay) void navigate(paths.board(board.slug));
       }}
     />
   );

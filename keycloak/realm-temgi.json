@@ -49,6 +49,35 @@
             "id.token.claim": "false",
             "introspection.token.claim": "true"
           }
+        },
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "groups",
+            "full.path": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "realm roles in ID token",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "realm_access.roles",
+            "multivalued": "true",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "false",
+            "userinfo.token.claim": "false",
+            "introspection.token.claim": "false"
+          }
         }
       ]
     },
@@ -81,8 +110,37 @@
             "id.token.claim": "false",
             "introspection.token.claim": "true"
           }
+        },
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "groups",
+            "full.path": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
         }
       ]
+    },
+    {
+      "clientId": "temgi-admin-directory",
+      "name": "Temgi admin panel: read-only group and user search",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "temgi-directory-secret-change-me",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "redirectUris": [],
+      "webOrigins": []
     }
   ],
   "users": [
@@ -99,6 +157,13 @@
           "value": "ala",
           "temporary": false
         }
+      ],
+      "groups": [
+        "/developers"
+      ],
+      "realmRoles": [
+        "default-roles-temgi",
+        "admin"
       ]
     },
     {
@@ -114,6 +179,12 @@
           "value": "bartek",
           "temporary": false
         }
+      ],
+      "groups": [
+        "/developers"
+      ],
+      "realmRoles": [
+        "default-roles-temgi"
       ]
     },
     {
@@ -129,7 +200,43 @@
           "value": "celina",
           "temporary": false
         }
+      ],
+      "groups": [
+        "/design"
+      ],
+      "realmRoles": [
+        "default-roles-temgi"
       ]
+    },
+    {
+      "username": "service-account-temgi-admin-directory",
+      "enabled": true,
+      "serviceAccountClientId": "temgi-admin-directory",
+      "clientRoles": {
+        "realm-management": [
+          "query-groups",
+          "query-users",
+          "view-users"
+        ]
+      }
+    }
+  ],
+  "roles": {
+    "realm": [
+      {
+        "name": "admin",
+        "description": "Opens Temgi's admin panel: creates boards and decides who may open them."
+      }
+    ]
+  },
+  "groups": [
+    {
+      "name": "developers",
+      "path": "/developers"
+    },
+    {
+      "name": "design",
+      "path": "/design"
     }
   ]
 }

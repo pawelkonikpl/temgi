@@ -46,6 +46,9 @@ services:
       OIDC_INTERNAL_URL: http://keycloak:8080/realms/temgi
       OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-temgi-web}
       OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-temgi-web-secret-change-me}
+      ADMIN_ROLE: ${ADMIN_ROLE:-admin}
+      KEYCLOAK_ADMIN_CLIENT_ID: ${KEYCLOAK_ADMIN_CLIENT_ID:-temgi-admin-directory}
+      KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:-temgi-directory-secret-change-me}
       # Transcription stays off until both are set, e.g. http://speaches:8000/v1 and http://ollama:11434.
       STT_URL: ${STT_URL:-}
       STT_LANGUAGE: ${STT_LANGUAGE:-en}
