@@ -8,11 +8,17 @@ use thiserror::Error;
 pub const MAX_USER_NAME: usize = 40;
 
 /// The authenticated user. `id` (Keycloak's `sub`) is the only identifier; `name` is a label.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct CurrentUser {
     pub id: String,
     pub name: String,
     pub username: String,
+    /// Full paths of the user's Keycloak groups (`/developers`), from the token's `groups`.
+    /// Never sent to the browser.
+    #[serde(skip)]
+    pub groups: Vec<String>,
+    /// The token's realm roles contain the admin role (`ADMIN_ROLE`, default `admin`).
+    pub is_admin: bool,
 }
 
 /// The identity claims of an ID or access token.
@@ -21,12 +27,20 @@ pub struct IdentityClaims {
     pub sub: String,
     pub name: Option<String>,
     pub preferred_username: Option<String>,
+    /// The `groups` claim (group membership mapper, full paths); empty when absent.
+    pub groups: Vec<String>,
+    /// The `realm_access.roles` claim; empty when absent. Client roles do not count.
+    pub roles: Vec<String>,
 }
+
+/// The realm role that opens the admin panel unless `ADMIN_ROLE` says otherwise.
+pub const DEFAULT_ADMIN_ROLE: &str = "admin";
 
 impl CurrentUser {
     /// `name` is the `name` claim, else `preferred_username`, else `sub`; trimmed and cut to
-    /// `MAX_USER_NAME` characters.
-    pub fn from_claims(claims: IdentityClaims) -> Self {
+    /// `MAX_USER_NAME` characters. Admin when the realm roles contain `admin_role` exactly.
+    pub fn from_claims(claims: IdentityClaims, admin_role: &str) -> Self {
+        let is_admin = claims.roles.iter().any(|r| r == admin_role);
         let username = non_blank(claims.preferred_username).unwrap_or_default();
         let name = non_blank(claims.name)
             .or_else(|| non_blank(Some(username.clone())))
@@ -35,6 +49,8 @@ impl CurrentUser {
             id: claims.sub,
             name: name.chars().take(MAX_USER_NAME).collect(),
             username,
+            groups: claims.groups,
+            is_admin,
         }
     }
 }
@@ -103,27 +119,43 @@ mod tests {
             sub: "sub-1".into(),
             name: name.map(Into::into),
             preferred_username: username.map(Into::into),
+            ..Default::default()
         }
     }
 
     #[test]
     fn name_falls_back_to_username_then_sub() {
         assert_eq!(
-            CurrentUser::from_claims(claims(Some(" Ala "), Some("ala"))).name,
+            CurrentUser::from_claims(claims(Some(" Ala "), Some("ala")), "admin").name,
             "Ala"
         );
         assert_eq!(
-            CurrentUser::from_claims(claims(Some(""), Some("zed"))).name,
+            CurrentUser::from_claims(claims(Some(""), Some("zed")), "admin").name,
             "zed"
         );
-        assert_eq!(CurrentUser::from_claims(claims(None, None)).name, "sub-1");
+        assert_eq!(
+            CurrentUser::from_claims(claims(None, None), "admin").name,
+            "sub-1"
+        );
     }
 
     #[test]
     fn long_names_are_cut() {
         let long = "ż".repeat(300);
-        let user = CurrentUser::from_claims(claims(Some(&long), None));
+        let user = CurrentUser::from_claims(claims(Some(&long), None), "admin");
         assert_eq!(user.name.chars().count(), MAX_USER_NAME);
+    }
+
+    #[test]
+    fn admin_needs_the_exact_realm_role() {
+        let with_roles = |roles: &[&str]| IdentityClaims {
+            sub: "s".into(),
+            roles: roles.iter().map(|r| r.to_string()).collect(),
+            ..Default::default()
+        };
+        assert!(CurrentUser::from_claims(with_roles(&["user", "admin"]), "admin").is_admin);
+        assert!(!CurrentUser::from_claims(with_roles(&["Admin", "temgi-admin"]), "admin").is_admin);
+        assert!(!CurrentUser::from_claims(with_roles(&[]), "admin").is_admin);
     }
 
     #[test]

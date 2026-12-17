@@ -1,5 +1,6 @@
 //! REST API built on axum.
 
+mod admin;
 mod boards;
 mod call_ws;
 mod calls;
@@ -21,6 +22,16 @@ use crate::service::Services;
 
 pub fn router(services: Services) -> Router {
     Router::new()
+        .route(
+            "/admin/boards",
+            get(admin::list_boards).post(admin::create_board),
+        )
+        .route(
+            "/admin/boards/{slug}",
+            axum::routing::patch(admin::update_board),
+        )
+        .route("/admin/directory/groups", get(admin::groups))
+        .route("/admin/directory/users", get(admin::users))
         .route("/boards", get(boards::list).post(boards::create))
         .route("/boards/{slug}", get(boards::get).patch(boards::update))
         .route("/boards/{slug}/columns", put(boards::replace_columns))

@@ -2,6 +2,8 @@ use anyhow::Context;
 
 use crate::config_speech::SpeechOptions;
 use crate::config_turn::TurnConfig;
+use crate::domain::DEFAULT_ADMIN_ROLE;
+use crate::infra::keycloak::DirectorySettings;
 use crate::infra::oidc::OidcSettings;
 
 /// Runtime configuration read from environment variables.
@@ -27,6 +29,11 @@ pub struct AuthConfig {
     pub app_origin: String,
     /// `Secure` cookies (`COOKIE_SECURE`, default true; false only for http://localhost).
     pub cookie_secure: bool,
+    /// Realm role of admins (`ADMIN_ROLE`, default `admin`).
+    pub admin_role: String,
+    /// Service account for the admin panel's group and user search
+    /// (`KEYCLOAK_ADMIN_CLIENT_ID`/`_SECRET`); `None` when not set.
+    pub directory: Option<DirectorySettings>,
 }
 
 const DEFAULT_ICE_SERVERS: &str = "stun:stun.l.google.com:19302";
@@ -72,11 +79,38 @@ impl AuthConfig {
             redirect_uri: format!("{app_origin}/auth/callback"),
             post_logout_redirect_uri: format!("{app_origin}/"),
         };
+        let directory = directory_settings(&oidc)?;
         Ok(Self {
             oidc,
             app_origin,
             cookie_secure,
+            admin_role: optional("ADMIN_ROLE").unwrap_or_else(|| DEFAULT_ADMIN_ROLE.into()),
+            directory,
         })
+    }
+}
+
+/// Both `KEYCLOAK_ADMIN_CLIENT_ID` and `_SECRET`, or neither. The realm is reached where
+/// the OIDC client reaches it (`OIDC_INTERNAL_URL`, else `OIDC_ISSUER`).
+fn directory_settings(oidc: &OidcSettings) -> anyhow::Result<Option<DirectorySettings>> {
+    match (
+        optional("KEYCLOAK_ADMIN_CLIENT_ID"),
+        optional("KEYCLOAK_ADMIN_CLIENT_SECRET"),
+    ) {
+        (None, None) => Ok(None),
+        (Some(client_id), Some(client_secret)) => Ok(Some(DirectorySettings {
+            realm_url: oidc
+                .internal_url
+                .clone()
+                .unwrap_or_else(|| oidc.issuer.clone())
+                .trim_end_matches('/')
+                .to_string(),
+            client_id,
+            client_secret,
+        })),
+        _ => anyhow::bail!(
+            "set both KEYCLOAK_ADMIN_CLIENT_ID and KEYCLOAK_ADMIN_CLIENT_SECRET, or neither"
+        ),
     }
 }
 

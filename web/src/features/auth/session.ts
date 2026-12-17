@@ -22,6 +22,11 @@ export function useUserName(): string {
   return useMe().data?.name ?? '';
 }
 
+/** Whether the signed-in user has the Keycloak admin role (creates boards, renames, links channels). */
+export function useIsAdmin(): boolean {
+  return useMe().data?.is_admin ?? false;
+}
+
 /** Starts the Keycloak login and comes back to the current view. */
 export function login(): void {
   const back = location.pathname + location.hash;

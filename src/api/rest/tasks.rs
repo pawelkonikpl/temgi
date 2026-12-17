@@ -1,5 +1,5 @@
 use axum::{
-    Json,
+    Extension, Json,
     extract::{Path, Query, State},
     http::StatusCode,
 };
@@ -7,7 +7,8 @@ use serde::Deserialize;
 
 use super::error::ApiResult;
 use crate::domain::{
-    NewTask, Task, TaskContext, TaskFilter, TaskPatch, normalize_label, parse_sprint_id,
+    CurrentUser, NewTask, Task, TaskContext, TaskFilter, TaskPatch, normalize_label,
+    parse_sprint_id,
 };
 use crate::service::Services;
 
@@ -22,13 +23,18 @@ pub struct ListQuery {
 
 pub async fn create(
     State(s): State<Services>,
+    Extension(user): Extension<CurrentUser>,
     Json(body): Json<NewTask>,
 ) -> ApiResult<(StatusCode, Json<Task>)> {
-    Ok((StatusCode::CREATED, Json(s.tasks.create(body).await?)))
+    Ok((
+        StatusCode::CREATED,
+        Json(s.tasks.create(&user, body).await?),
+    ))
 }
 
 pub async fn list(
     State(s): State<Services>,
+    Extension(user): Extension<CurrentUser>,
     Query(q): Query<ListQuery>,
 ) -> ApiResult<Json<Vec<Task>>> {
     let filter = TaskFilter {
@@ -38,24 +44,30 @@ pub async fn list(
         priority: q.priority.as_deref().map(str::parse).transpose()?,
         label: q.label.as_deref().map(normalize_label).transpose()?,
     };
-    Ok(Json(s.tasks.list(filter).await?))
+    Ok(Json(s.tasks.list(&user, filter).await?))
 }
 
-pub async fn get(State(s): State<Services>, Path(key): Path<String>) -> ApiResult<Json<Task>> {
-    Ok(Json(s.tasks.get(&key).await?))
+pub async fn get(
+    State(s): State<Services>,
+    Extension(user): Extension<CurrentUser>,
+    Path(key): Path<String>,
+) -> ApiResult<Json<Task>> {
+    Ok(Json(s.tasks.get(&user, &key).await?))
 }
 
 pub async fn update(
     State(s): State<Services>,
+    Extension(user): Extension<CurrentUser>,
     Path(key): Path<String>,
     Json(patch): Json<TaskPatch>,
 ) -> ApiResult<Json<Task>> {
-    Ok(Json(s.tasks.update(&key, patch).await?))
+    Ok(Json(s.tasks.update(&user, &key, patch).await?))
 }
 
 pub async fn context(
     State(s): State<Services>,
+    Extension(user): Extension<CurrentUser>,
     Path(key): Path<String>,
 ) -> ApiResult<Json<TaskContext>> {
-    Ok(Json(s.context.get(&key).await?))
+    Ok(Json(s.context.get(&user, &key).await?))
 }

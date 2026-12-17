@@ -4,6 +4,7 @@ import { Navigate, Route, Routes } from 'react-router';
 import { useBoards } from '../../api/queries';
 import type { CurrentUser } from '../../api/types';
 import { paths, patterns, useCurrentView } from '../../lib/routes';
+import { BoardSettingsRoute } from '../admin/BoardSettingsView';
 import { BoardRoute } from '../board/BoardView';
 import { CallRoute } from '../call/CallView';
 import { ChannelRoute } from '../channel/ChannelView';
@@ -29,6 +30,7 @@ export function Shell({ me }: { me: CurrentUser }) {
             <Route path={patterns.call} element={<CallRoute />} />
             <Route path={patterns.channel} element={<ChannelRoute />} />
             <Route path={patterns.task} element={<TaskRoute />} />
+            <Route path={patterns.boardSettings} element={<BoardSettingsRoute me={me} />} />
             <Route path="*" element={<FirstBoard />} />
           </Routes>
         </main>

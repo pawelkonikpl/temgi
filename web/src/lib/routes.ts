@@ -1,5 +1,5 @@
 // Hash routes of the app, the same addresses as before the React rewrite:
-// #/boards/<slug>, #/boards/<slug>/sprints/<id>, #/channels/<name>, #/channels/<name>/call, #/tasks/<key>.
+// #/boards/<slug>, #/boards/<slug>/sprints/<id>, #/channels/<name>, #/channels/<name>/call, #/tasks/<key>, and #/admin/boards (board settings, admins only).
 import { matchPath, useLocation } from 'react-router';
 
 const enc = encodeURIComponent;
@@ -10,6 +10,7 @@ export const paths = {
   channel: (name: string) => `/channels/${enc(name)}`,
   call: (name: string) => `/channels/${enc(name)}/call`,
   task: (key: string) => `/tasks/${enc(key)}`,
+  boardSettings: '/admin/boards',
 };
 
 export const patterns = {
@@ -18,6 +19,7 @@ export const patterns = {
   channel: '/channels/:name',
   call: '/channels/:name/call',
   task: '/tasks/:key',
+  boardSettings: '/admin/boards',
 };
 
 /** Absolute link to a route, e.g. for the clipboard. */
@@ -30,6 +32,7 @@ export type View =
   | { kind: 'channel'; channel: string }
   | { kind: 'call'; channel: string }
   | { kind: 'task'; taskKey: string }
+  | { kind: 'admin' }
   | { kind: 'none' };
 
 /** What the center pane shows, from the current address; for the top bar and the nav. */
@@ -45,5 +48,6 @@ export function useCurrentView(): View {
   if (channel) return { kind: 'channel', channel };
   const taskKey = matchPath(patterns.task, pathname)?.params.key;
   if (taskKey) return { kind: 'task', taskKey };
+  if (matchPath(patterns.boardSettings, pathname)) return { kind: 'admin' };
   return { kind: 'none' };
 }

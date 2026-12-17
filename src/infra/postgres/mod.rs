@@ -1,5 +1,6 @@
 //! PostgreSQL implementations of `TaskRepo`, `ChatRepo` and `BoardRepo`.
 
+mod board_access;
 mod boards;
 mod chat;
 mod details;

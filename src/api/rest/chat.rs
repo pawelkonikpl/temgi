@@ -56,10 +56,11 @@ pub async fn list_messages(
 
 pub async fn pin(
     State(s): State<Services>,
+    Extension(user): Extension<CurrentUser>,
     Path(key): Path<String>,
     Json(body): Json<NewPin>,
 ) -> ApiResult<(StatusCode, Json<Value>)> {
-    let status = match s.chat.pin(&key, body.message_id).await? {
+    let status = match s.chat.pin(&user, &key, body.message_id).await? {
         PinOutcome::Created => StatusCode::CREATED,
         PinOutcome::AlreadyPinned => StatusCode::OK,
     };

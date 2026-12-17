@@ -55,7 +55,10 @@ export function Nav({ me }: { me: CurrentUser }) {
           </NavLink>
         ))}
       </NavSection>
-      <NavSection title="Boards" addLabel="Add board" onAdd={() => setDialog('board')} emptyText="No boards yet">
+      <NavSection
+        title="Boards" addLabel="Add board" onAdd={me.is_admin ? () => setDialog('board') : undefined}
+        emptyText="No boards yet"
+      >
         {boards.map((b) => (
           <NavLink key={b.id} to={paths.board(b.slug)} current={onBoard && view.board === b.slug && !view.sprint}>
             <span className="nav-item-main">
@@ -95,7 +98,8 @@ function NavLink({ to, current, title, children }: NavLinkProps) {
 interface NavSectionProps {
   title: string;
   addLabel: string;
-  onAdd: () => void;
+  /** Omit to hide the add button (e.g. boards, which only admins create). */
+  onAdd?: () => void;
   /** Shown instead of the children when there are none; omit when the children render their own. */
   emptyText?: string;
   children: ReactNode;
@@ -107,9 +111,11 @@ function NavSection({ title, addLabel, onAdd, emptyText, children }: NavSectionP
     <section className="nav-section">
       <div className="nav-head">
         <h2>{title}</h2>
-        <button className="icon-btn" type="button" aria-label={addLabel} title={addLabel} onClick={onAdd}>
-          <IconWithFallback name="add" fallback="+" />
-        </button>
+        {onAdd && (
+          <button className="icon-btn" type="button" aria-label={addLabel} title={addLabel} onClick={onAdd}>
+            <IconWithFallback name="add" fallback="+" />
+          </button>
+        )}
       </div>
       {empty ? <p className="nav-empty">{emptyText}</p> : children}
     </section>

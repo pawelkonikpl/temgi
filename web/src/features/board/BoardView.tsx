@@ -10,7 +10,7 @@ import { paths } from '../../lib/routes';
 import { plural } from '../../lib/text';
 import { toastError } from '../../store/toast';
 import { setFilter, useUiStore } from '../../store/ui';
-import { useUserName } from '../auth/session';
+import { useIsAdmin, useUserName } from '../auth/session';
 import { SprintHeadText, SprintNotFound, SprintStateButton } from '../sprints/SprintHeader';
 import { createTask, moveTask, saveColumns } from './actions';
 import { BoardFormDialog } from './BoardFormDialog';
@@ -45,10 +45,13 @@ export function BoardRoute() {
 
 function EmptyBoards({ hasBoards }: { hasBoards: boolean }) {
   const [creating, setCreating] = useState(false);
+  const isAdmin = useIsAdmin();
+  let hint = hasBoards ? 'Pick a board on the left.' : 'There are no boards yet.';
+  if (!hasBoards && !isAdmin) hint = 'No boards are shared with you yet. Ask an admin for access.';
   return (
     <div className="empty-state">
-      <p className="body-md text-muted">{hasBoards ? 'Pick a board on the left.' : 'There are no boards yet.'}</p>
-      <button className="btn btn-primary" type="button" onClick={() => setCreating(true)}>Create board</button>
+      <p className="body-md text-muted">{hint}</p>
+      {isAdmin && <button className="btn btn-primary" type="button" onClick={() => setCreating(true)}>Create board</button>}
       {creating && <BoardFormDialog onClose={() => setCreating(false)} />}
     </div>
   );
@@ -58,6 +61,7 @@ type Dialog = { kind: 'task'; status: string | null } | { kind: 'link' } | { kin
 
 function BoardView({ board, sprint }: { board: Board; sprint: Sprint | null }) {
   const navigate = useNavigate();
+  const isAdmin = useIsAdmin();
   const user = useUserName();
   const { filter, query } = useUiStore();
   const tasks = useTasks(board.slug, sprint?.id ?? null).data ?? [];
@@ -81,7 +85,9 @@ function BoardView({ board, sprint }: { board: Board; sprint: Sprint | null }) {
         {sprint ? <SprintHeadText board={board} sprint={sprint} tasks={tasks} /> : <BoardHeadText board={board} tasks={tasks} />}
         <div className="board-actions">
           {sprint && <SprintStateButton sprint={sprint} />}
-          <button className="btn btn-secondary" type="button" onClick={() => setDialog({ kind: 'link' })}><Icon name="forum" />Link channel</button>
+          {isAdmin && (
+            <button className="btn btn-secondary" type="button" onClick={() => setDialog({ kind: 'link' })}><Icon name="forum" />Link channel</button>
+          )}
           <button className="btn btn-secondary" type="button" onClick={() => setDialog({ kind: 'columns' })}><Icon name="view_week" />Configure columns</button>
           <button className="btn btn-primary" type="button" onClick={() => setDialog({ kind: 'task', status: null })}>Create ticket</button>
         </div>

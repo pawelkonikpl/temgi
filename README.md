@@ -175,7 +175,7 @@ Contributions of any size are welcome: code, design, docs, bug reports or ideas.
 
 ### Roadmap
 
-- **Roles and permissions**: everyone signed in can do everything today; Keycloak realm roles are ready to use
+- **Per-board permissions**: board access is all or nothing today (no read-only members), and chat channels are open to everyone
 - **Assignees as users**: `assignee` is still free text, not a user id
 - **An SFU** for huddles larger than 6
 - **Notifications and search** across tickets and chat
@@ -209,6 +209,8 @@ Environment variables (see `.env.example`):
 | `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` | required | the confidential client (`temgi-web` in the dev realm) |
 | `OIDC_AUDIENCE` | `temgi` | audience every Bearer access token must carry |
 | `COOKIE_SECURE` | `true` | `false` only for plain `http://localhost` |
+| `ADMIN_ROLE` | `admin` | Keycloak realm role that opens the admin panel |
+| `KEYCLOAK_ADMIN_CLIENT_ID` / `KEYCLOAK_ADMIN_CLIENT_SECRET` | off | read-only service account (`temgi-admin-directory` in the dev realm) the admin panel searches Keycloak groups and users with; without it admins type group paths by hand |
 | `STT_URL` | off | OpenAI-compatible speech-to-text base URL, e.g. `http://localhost:8000/v1` (speaches); transcription is on only when this and `OLLAMA_URL` are set |
 | `STT_MODEL` | `Systran/faster-whisper-small.en` | speech-to-text model |
 | `STT_LANGUAGE` | | spoken language hint, e.g. `en` |
@@ -230,8 +232,8 @@ If clients reach the server by a host name other than localhost, add it to `MCP_
 | Method | Path | Body |
 |---|---|---|
 | GET | `/health` | returns `ok` |
-| POST / GET | `/boards` | `{slug, name, channel?, columns: [{key, name}]}` |
-| GET / PATCH | `/boards/{slug}` | `{name?, channel?}` (`channel: ""` unlinks) |
+| POST / GET | `/boards` | `{slug, name, channel?, columns: [{key, name}]}` (POST: admins only; GET lists the boards you may open) |
+| GET / PATCH | `/boards/{slug}` | `{name?, channel?}` (`channel: ""` unlinks; PATCH: admins only) |
 | PUT | `/boards/{slug}/columns` | `[{key, name}, …]` – full list, left to right |
 | GET | `/sprints` | sprints of every board, grouped by board |
 | POST / GET | `/boards/{slug}/sprints` | `{name, start_date, end_date, state?}` (dates `YYYY-MM-DD`) |
@@ -349,7 +351,7 @@ out) and end after 30 minutes without activity or 8 hours after sign-in.
 |---|---|---|
 | GET | `/auth/login?return_to=/path` | redirects to Keycloak; `return_to` must be a path on this origin |
 | GET | `/auth/callback` | Keycloak returns here; sets the session cookie |
-| GET | `/auth/me` | `{id, name, username}` of the signed-in user, or 401 |
+| GET | `/auth/me` | `{id, name, username, is_admin}` of the signed-in user, or 401 |
 | POST | `/auth/logout` | ends the session; answers `{logout_url}` (Keycloak's logout page) |
 | GET | `/.well-known/oauth-protected-resource` | RFC 9728 metadata for MCP clients |
 
@@ -361,6 +363,31 @@ and comments, huddle participants and presence come from the signed-in user, nev
 The dev realm (`keycloak/realm-temgi.json`) has the users `ala`, `bartek` and `celina` (password =
 user name), the client `temgi-web` for the UI and `temgi-cli`, a public client that allows the
 password grant for scripts and MCP. Both are for development only.
+
+### Board access
+
+A board is open to everyone signed in (the default, also for boards that existed before) or
+restricted to the Keycloak groups and users on its list. Users with the realm role `admin`
+(`ADMIN_ROLE`) see every board and alone create boards, rename them and set their access, in
+**Board settings** in the user menu. Anyone who may open a board may still change its columns
+and sprints. A board someone may not open, with its tasks, sprints, comments and pins, answers
+404 to them over REST and MCP alike.
+
+Groups come from the token's `groups` claim (full paths such as `/developers`) and roles from
+`realm_access.roles`, read at sign-in: a membership change in Keycloak counts from the next
+sign-in, a change in Board settings at once. In the dev realm Ala is an admin in `/developers`,
+Bartek is in `/developers` and Celina in `/design`.
+
+| Method | Path | Body |
+|---|---|---|
+| GET | `/admin/boards` | every board with `access` (`everyone` or `restricted`) and `rules` |
+| POST | `/admin/boards` | `{slug, name, channel?, columns, access?, rules?}` |
+| PATCH | `/admin/boards/{slug}` | `{name?, channel?, access?, rules?}`; `rules` replaces the list |
+| GET | `/admin/directory/groups?q=` | Keycloak groups `[{path}]` (503 without the service account) |
+| GET | `/admin/directory/users?q=` | Keycloak users `[{id, username, name}]` |
+
+A rule is `{"kind": "group", "value": "/design"}` or `{"kind": "user", "value": "<Keycloak user id>",
+"label": "celina"}`; at most 100 per board, matched exactly. Non-admins get 403 on these routes.
 
 ## License
 

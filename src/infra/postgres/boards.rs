@@ -3,13 +3,17 @@ use chrono::{DateTime, Utc};
 use sqlx::{FromRow, PgConnection, PgPool};
 use uuid::Uuid;
 
+use super::board_access::{load_rules, replace_access};
 use super::{internal, is_unique_violation};
-use crate::domain::{Board, BoardRepo, Column, ColumnSpec, DomainError, DomainResult, NewBoard};
+use crate::domain::{
+    Board, BoardAccess, BoardRepo, Column, ColumnSpec, DomainError, DomainResult, NewBoard,
+    Visibility,
+};
 
 /// Board select list; a macro so queries stay `&'static str`.
 macro_rules! select_boards {
     () => {
-        "SELECT b.id, b.slug, b.name, ch.name AS channel, b.created_at \
+        "SELECT b.id, b.slug, b.name, ch.name AS channel, b.access, b.created_at \
          FROM boards b LEFT JOIN channels ch ON ch.id = b.channel_id "
     };
 }
@@ -29,6 +33,7 @@ struct BoardRow {
     slug: String,
     name: String,
     channel: Option<String>,
+    access: String,
     created_at: DateTime<Utc>,
 }
 
@@ -49,7 +54,7 @@ impl PgBoardRepo {
         Self { pool }
     }
 
-    /// Attaches each board's columns, loaded in one query.
+    /// Attaches each board's columns and access rules, each loaded in one query.
     async fn with_columns(&self, rows: Vec<BoardRow>) -> DomainResult<Vec<Board>> {
         let ids: Vec<Uuid> = rows.iter().map(|r| r.id).collect();
         let columns: Vec<ColumnRow> = sqlx::query_as(SELECT_COLUMNS)
@@ -57,25 +62,38 @@ impl PgBoardRepo {
             .fetch_all(&self.pool)
             .await
             .map_err(internal)?;
-        Ok(rows
-            .into_iter()
-            .map(|r| Board {
-                columns: columns
-                    .iter()
-                    .filter(|c| c.board_id == r.id)
-                    .map(|c| Column {
-                        key: c.key.clone(),
-                        name: c.name.clone(),
-                        position: c.position,
-                    })
-                    .collect(),
-                id: r.id,
-                slug: r.slug,
-                name: r.name,
-                channel: r.channel,
-                created_at: r.created_at,
+        let rules = load_rules(&self.pool, &ids).await?;
+        rows.into_iter()
+            .map(|r| {
+                let access = BoardAccess {
+                    access: Visibility::parse(&r.access).map_err(|_| {
+                        DomainError::Internal(format!("unknown board access {}", r.access))
+                    })?,
+                    rules: rules
+                        .iter()
+                        .filter(|(id, _)| *id == r.id)
+                        .map(|(_, rule)| rule.clone())
+                        .collect(),
+                };
+                Ok(Board {
+                    columns: columns
+                        .iter()
+                        .filter(|c| c.board_id == r.id)
+                        .map(|c| Column {
+                            key: c.key.clone(),
+                            name: c.name.clone(),
+                            position: c.position,
+                        })
+                        .collect(),
+                    id: r.id,
+                    slug: r.slug,
+                    name: r.name,
+                    channel: r.channel,
+                    access,
+                    created_at: r.created_at,
+                })
             })
-            .collect())
+            .collect()
     }
 }
 
@@ -136,6 +154,7 @@ impl BoardRepo for PgBoardRepo {
             }
         })?;
         upsert_columns(&mut tx, id, &board.columns).await?;
+        replace_access(&mut tx, id, &board.access).await?;
         tx.commit().await.map_err(internal)?;
         self.get(&board.slug).await
     }
@@ -162,6 +181,7 @@ impl BoardRepo for PgBoardRepo {
     }
 
     async fn update(&self, board: &Board) -> DomainResult<Board> {
+        let mut tx = self.pool.begin().await.map_err(internal)?;
         sqlx::query(
             "UPDATE boards SET name = $2, \
              channel_id = (SELECT id FROM channels WHERE name = $3) WHERE id = $1",
@@ -169,9 +189,11 @@ impl BoardRepo for PgBoardRepo {
         .bind(board.id)
         .bind(&board.name)
         .bind(&board.channel)
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await
         .map_err(internal)?;
+        replace_access(&mut tx, board.id, &board.access).await?;
+        tx.commit().await.map_err(internal)?;
         self.get(&board.slug).await
     }
 

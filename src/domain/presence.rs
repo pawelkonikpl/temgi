@@ -102,6 +102,7 @@ impl ServerPresenceMsg {
             DomainError::NotFound(_) => "not_found",
             DomainError::Conflict(_) => "conflict",
             DomainError::Forbidden(_) => "forbidden",
+            DomainError::Unavailable(_) => "unavailable",
             DomainError::Internal(_) => "internal",
         };
         Self::error(code, err.to_string())

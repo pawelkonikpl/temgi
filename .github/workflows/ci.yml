@@ -79,6 +79,9 @@ jobs:
       OIDC_ISSUER: http://localhost:8080/realms/temgi
       OIDC_CLIENT_ID: temgi-web
       OIDC_CLIENT_SECRET: temgi-web-secret-change-me
+      # Read-only service account behind the Board settings group and user search.
+      KEYCLOAK_ADMIN_CLIENT_ID: temgi-admin-directory
+      KEYCLOAK_ADMIN_CLIENT_SECRET: temgi-directory-secret-change-me
       # Transcription against the fake speech server of e2e/fake-speech.mjs.
       STT_URL: http://localhost:8099/v1
       OLLAMA_URL: http://localhost:8099

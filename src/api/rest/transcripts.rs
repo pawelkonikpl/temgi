@@ -121,10 +121,11 @@ pub struct PinBody {
 /// `POST /tasks/{key}/transcripts` `{transcript_id}`: 201 new pin, 200 already pinned.
 pub async fn pin(
     State(s): State<Services>,
+    Extension(user): Extension<CurrentUser>,
     Path(key): Path<String>,
     Json(body): Json<PinBody>,
 ) -> ApiResult<StatusCode> {
-    let created = s.transcripts.pin(&key, body.transcript_id).await?;
+    let created = s.transcripts.pin(&user, &key, body.transcript_id).await?;
     Ok(if created {
         StatusCode::CREATED
     } else {

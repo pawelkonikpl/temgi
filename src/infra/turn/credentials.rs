@@ -94,6 +94,7 @@ mod tests {
             id: id.into(),
             name: "Ala Nowak".into(),
             username: "ala".into(),
+            ..Default::default()
         }
     }
 

@@ -1,8 +1,8 @@
 // Typed endpoints of the REST API, one function per route.
 import { request, send } from './client';
 import type {
-  ActiveCall, Board, CallConfig, Channel, Column, CurrentUser, Message, NewBoard, NewSprint, NewTask,
-  Segment, Sprint, Task, TaskContext, TaskPatch, Transcript,
+  ActiveCall, AdminBoard, AdminBoardPatch, Board, CallConfig, Channel, Column, CurrentUser, Message, NewBoard, NewSprint, NewTask,
+  DirectoryGroup, DirectoryUser, Segment, Sprint, Task, TaskContext, TaskPatch, Transcript,
 } from './types';
 
 const enc = encodeURIComponent;
@@ -15,6 +15,13 @@ export const api = {
   createBoard: (board: NewBoard) => request<Board>('POST', '/boards', board),
   updateBoard: (slug: string, patch: { channel: string }) => request<Board>('PATCH', `/boards/${enc(slug)}`, patch),
   replaceColumns: (slug: string, columns: Column[]) => request<Board>('PUT', `/boards/${enc(slug)}/columns`, columns),
+
+  /** Admin panel: every board with its access settings, and the Keycloak directory search. */
+  adminBoards: () => request<AdminBoard[]>('GET', '/admin/boards'),
+  updateAdminBoard: (slug: string, patch: AdminBoardPatch) =>
+    request<AdminBoard>('PATCH', `/admin/boards/${enc(slug)}`, patch),
+  directoryGroups: (q: string) => request<DirectoryGroup[]>('GET', `/admin/directory/groups?q=${enc(q)}`),
+  directoryUsers: (q: string) => request<DirectoryUser[]>('GET', `/admin/directory/users?q=${enc(q)}`),
 
   /** Tasks of a board; only those of `sprint` (an id) when given. */
   listTasks: (board: string, sprint?: string | null) =>

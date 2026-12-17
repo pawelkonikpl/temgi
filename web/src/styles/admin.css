@@ -1,0 +1,50 @@
+/* Board settings (admins): board list, the board's form, access choice and the rule picker. */
+.settings-layout { display: grid; grid-template-columns: 1fr; gap: var(--gutter-lg); align-items: start; }
+@media (min-width: 1024px) { .settings-layout { grid-template-columns: 260px minmax(0, 1fr); } }
+.settings-boards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--gutter-xs); }
+.settings-board {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: var(--gutter-sm);
+  padding: var(--gutter-sm) var(--gutter-md); border-radius: var(--radius); cursor: pointer; text-align: left;
+  background: var(--surface-lowest); border: 1px solid var(--border-subtle); color: var(--on-surface);
+  transition: background-color var(--state-change), border-color var(--state-change);
+}
+.settings-board:hover { background: var(--surface-low); }
+.settings-board[aria-current="true"] { border-color: var(--secondary); box-shadow: inset 3px 0 0 var(--secondary); }
+.settings-board .pill { flex-shrink: 0; gap: 2px; }
+.settings-board .pill .msym { font-size: 13px; }
+
+.board-access-form { max-width: 760px; }
+.board-access-form label.label-lg { display: flex; flex-direction: column; gap: var(--gutter-xs); }
+.settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--gutter-md); }
+
+.access-choice { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--gutter-sm); }
+.access-choice legend { margin-bottom: var(--gutter-xs); }
+.access-option {
+  display: flex; align-items: flex-start; gap: var(--gutter-sm); padding: var(--gutter-sm) var(--gutter-md);
+  border: 1px solid var(--border-subtle); border-radius: var(--radius); cursor: pointer;
+}
+.access-option:has(input:checked) { border-color: var(--secondary); background: var(--surface-low); }
+.access-option input { margin-top: 3px; accent-color: var(--secondary); }
+.access-option > span { display: flex; flex-direction: column; }
+
+.rule-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--gutter-xs); }
+.rule-chip {
+  display: inline-flex; align-items: center; gap: var(--gutter-xs); max-width: 100%;
+  padding: 2px var(--gutter-xs) 2px var(--gutter-sm); border-radius: 9999px;
+  background: var(--surface-container); color: var(--on-surface); font: 500 13px/20px var(--font-body);
+}
+.rule-chip .msym { font-size: 15px; color: var(--on-surface-variant); }
+
+.rule-picker { display: flex; flex-direction: column; gap: var(--gutter-sm); padding-top: var(--gutter-sm); border-top: 1px solid var(--border-subtle); }
+.rule-picker-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gutter-sm); }
+.rule-picker-bar .input { flex: 1 1 220px; width: auto; }
+.rule-kind { display: flex; gap: var(--gutter-xs); }
+.rule-results { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; max-height: 240px; overflow-y: auto; }
+.rule-result {
+  width: 100%; display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; align-items: center; gap: var(--gutter-sm);
+  padding: var(--gutter-xs) var(--gutter-sm); border: 0; border-radius: var(--radius); background: transparent;
+  color: var(--on-surface); cursor: pointer; text-align: left;
+}
+.rule-result:hover:not(:disabled) { background: var(--surface-low); }
+.rule-result:disabled { opacity: .55; cursor: default; }
+.rule-manual { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gutter-sm); }

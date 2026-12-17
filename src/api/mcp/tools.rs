@@ -48,11 +48,12 @@ impl TemgiMcp {
     #[tool(
         description = "List Temgi boards with their columns. Column keys are the valid task statuses of that board."
     )]
-    async fn list_boards(&self) -> Result<String, String> {
+    async fn list_boards(&self, Extension(parts): Extension<Parts>) -> Result<String, String> {
+        let user = signed_in(&parts)?;
         let boards = self
             .services
             .boards
-            .list()
+            .list(&user)
             .await
             .map_err(|e| e.to_string())?;
         Ok(render_boards(&boards))
@@ -63,12 +64,14 @@ impl TemgiMcp {
     )]
     async fn list_sprints(
         &self,
+        Extension(parts): Extension<Parts>,
         Parameters(args): Parameters<BoardArgs>,
     ) -> Result<String, String> {
+        let user = signed_in(&parts)?;
         let sprints = self
             .services
             .sprints
-            .list(&args.board)
+            .list(&user, &args.board)
             .await
             .map_err(|e| e.to_string())?;
         Ok(render_sprints(&sprints))
@@ -79,8 +82,10 @@ impl TemgiMcp {
     )]
     async fn list_tasks(
         &self,
+        Extension(parts): Extension<Parts>,
         Parameters(args): Parameters<ListTasksArgs>,
     ) -> Result<String, String> {
+        let user = signed_in(&parts)?;
         let sprint = args
             .sprint
             .as_deref()
@@ -106,7 +111,7 @@ impl TemgiMcp {
         let tasks = self
             .services
             .tasks
-            .list(filter)
+            .list(&user, filter)
             .await
             .map_err(|e| e.to_string())?;
         Ok(render_task_list(&tasks))
@@ -117,12 +122,14 @@ impl TemgiMcp {
     )]
     async fn get_task_context(
         &self,
+        Extension(parts): Extension<Parts>,
         Parameters(args): Parameters<TaskKeyArgs>,
     ) -> Result<String, String> {
+        let user = signed_in(&parts)?;
         let ctx = self
             .services
             .context
-            .get(&args.task_key)
+            .get(&user, &args.task_key)
             .await
             .map_err(|e| e.to_string())?;
         Ok(render_context(&ctx))
@@ -162,13 +169,15 @@ impl TemgiMcp {
     )]
     async fn pin_thread(
         &self,
+        Extension(parts): Extension<Parts>,
         Parameters(args): Parameters<PinThreadArgs>,
     ) -> Result<String, String> {
+        let user = signed_in(&parts)?;
         let id = parse_id("message_id", &args.message_id)?;
         let outcome = self
             .services
             .chat
-            .pin(&args.task_key, id)
+            .pin(&user, &args.task_key, id)
             .await
             .map_err(|e| e.to_string())?;
         Ok(match outcome {
@@ -205,10 +214,16 @@ impl TemgiMcp {
     )]
     async fn pin_transcript(
         &self,
+        Extension(parts): Extension<Parts>,
         Parameters(args): Parameters<PinTranscriptArgs>,
     ) -> Result<String, String> {
+        let user = signed_in(&parts)?;
         let id = parse_id("transcript_id", &args.transcript_id)?;
-        let created = self.services.transcripts.pin(&args.task_key, id).await;
+        let created = self
+            .services
+            .transcripts
+            .pin(&user, &args.task_key, id)
+            .await;
         Ok(match created.map_err(|e| e.to_string())? {
             true => format!("Pinned transcript {id} to {}", args.task_key),
             false => format!("Transcript {id} was already pinned to {}", args.task_key),

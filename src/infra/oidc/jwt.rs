@@ -17,6 +17,16 @@ pub struct Claims {
     pub nonce: Option<String>,
     pub azp: Option<String>,
     pub aud: serde_json::Value,
+    #[serde(default)]
+    pub groups: Vec<String>,
+    #[serde(default)]
+    pub realm_access: Option<RealmAccess>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+pub struct RealmAccess {
+    #[serde(default)]
+    pub roles: Vec<String>,
 }
 
 impl Claims {
@@ -25,6 +35,8 @@ impl Claims {
             sub: self.sub,
             name: self.name,
             preferred_username: self.preferred_username,
+            groups: self.groups,
+            roles: self.realm_access.map(|r| r.roles).unwrap_or_default(),
         }
     }
 

@@ -4,8 +4,11 @@
 mod auth;
 mod auth_ports;
 mod board;
+mod board_access;
+mod board_admin;
 mod call;
 mod details;
+mod directory;
 mod error;
 mod ice;
 mod model;
@@ -21,16 +24,21 @@ mod validate_details;
 mod validate_sprint;
 
 pub use auth::{
-    AuthError, CurrentUser, IdentityClaims, LoginTransaction, MAX_USER_NAME, Session, TokenSet,
-    constant_time_eq,
+    AuthError, CurrentUser, DEFAULT_ADMIN_ROLE, IdentityClaims, LoginTransaction, MAX_USER_NAME,
+    Session, TokenSet, constant_time_eq,
 };
 pub use auth_ports::{Clock, IdentityProvider, SessionStore, SystemClock, TokenVerifier};
 pub use board::{Board, BoardPatch, Column, ColumnSpec, NewBoard};
+pub use board_access::{
+    AccessRule, AccessRuleSpec, BoardAccess, MAX_ACCESS_RULES, RuleKind, Visibility, parse_rules,
+};
+pub use board_admin::{AdminBoard, AdminBoardPatch, NewAdminBoard};
 pub use call::{
     ActiveCall, ClientMsg, MAX_PARTICIPANTS, MAX_SIGNAL_BYTES, MediaState, Participant, ServerMsg,
     validate_participant_name,
 };
 pub use details::{Comment, Criterion, CriterionPatch, NewComment, NewCriterion, TaskDetailsRepo};
+pub use directory::{DIRECTORY_LIMIT, DirectoryGroup, DirectoryUser, IdentityDirectory};
 pub use error::{DomainError, DomainResult};
 pub use ice::{IceCredentials, IceServer};
 pub use model::{
